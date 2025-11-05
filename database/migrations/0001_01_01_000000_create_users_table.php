@@ -64,29 +64,44 @@ return new class extends Migration
             $table->enum('item_type', ['consumable', 'non_consumable'])
                 ->default('consumable');
 
+            // 👇 NEW COLUMN for supply image
+            $table->string('supply_img')->nullable();
+            $table->string('qr_code_path')->nullable();
+
             $table->timestamps();
         });
-
 
         // ---- REQUESTS ----
         Schema::create('requests', function (Blueprint $table) {
             $table->id();
             $table->foreignId('teacher_id')->constrained('users')->cascadeOnDelete();
             $table->enum('status', ['pending', 'approved', 'denied'])->default('pending');
+
+            // ✅ Priority-related columns
+            $table->boolean('is_priority')->default(false)->after('status');
+            $table->timestamp('priority_date')->nullable()->after('is_priority');
+            $table->text('priority_reason')->nullable()->after('priority_date');
+
             $table->timestamp('requested_at')->useCurrent();
             $table->foreignId('approved_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('approved_at')->nullable();
+            $table->text('remarks')->nullable(); // ✅ Added remarks column
             $table->timestamps();
         });
+
 
         // ---- REQUEST ITEMS ----
         Schema::create('request_items', function (Blueprint $table) {
             $table->id();
             $table->foreignId('request_id')->constrained('requests')->cascadeOnDelete();
             $table->foreignId('supply_id')->constrained('supplies')->cascadeOnDelete();
+             $table->string('custom_item_name')->nullable();
+            $table->text('custom_item_description')->nullable();
             $table->unsignedInteger('quantity');
+            $table->integer('approved_quantity')->nullable(); // <-- added approved_quantity column
             $table->timestamps();
         });
+
 
         // ---- AUDIT LOGS (optional) ----
         Schema::create('audit_logs', function (Blueprint $table) {

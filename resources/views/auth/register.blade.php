@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -16,23 +17,39 @@
             justify-content: center;
             font-family: 'Segoe UI', sans-serif;
         }
+
         .register-card {
             max-width: 460px;
             width: 100%;
             background: #fff;
             border-radius: 20px;
             padding: 2rem;
-            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
             animation: fadeIn 0.8s ease-in-out;
         }
-        .register-card .brand-logo { font-size: 2.5rem; color: #e75480; }
-        .form-control { border-radius: 10px; }
+
+        .register-card .brand-logo {
+            font-size: 2.5rem;
+            color: #e75480;
+        }
+
+        .form-control {
+            border-radius: 10px;
+        }
+
         .form-control:focus {
             border-color: #e75480;
-            box-shadow: 0 0 0 0.2rem rgba(231,84,128,0.25);
+            box-shadow: 0 0 0 0.2rem rgba(231, 84, 128, 0.25);
         }
-        .input-with-icon { position: relative; }
-        .input-with-icon .form-control { padding-right: 48px; }
+
+        .input-with-icon {
+            position: relative;
+        }
+
+        .input-with-icon .form-control {
+            padding-right: 48px;
+        }
+
         .toggle-password {
             position: absolute;
             top: 50%;
@@ -49,22 +66,49 @@
             cursor: pointer;
             border-radius: 8px;
         }
+
         .toggle-password:focus-visible {
-            outline: 2px solid rgba(231,84,128,0.5);
+            outline: 2px solid rgba(231, 84, 128, 0.5);
             outline-offset: 2px;
         }
+
         .btn-primary {
-            background: #e75480; border: none; border-radius: 10px; font-weight: 500; padding: 0.6rem;
+            background: #e75480;
+            border: none;
+            border-radius: 10px;
+            font-weight: 500;
+            padding: 0.6rem;
             transition: 0.3s;
         }
+
         .btn-primary:hover {
-            background: #c7446c; transform: translateY(-2px);
-            box-shadow: 0 4px 10px rgba(199,68,108,0.3);
+            background: #c7446c;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(199, 68, 108, 0.3);
         }
-        a { color: #e75480; } a:hover { color: #c7446c; }
-        @keyframes fadeIn { from {opacity:0; transform:scale(0.98);} to {opacity:1; transform:scale(1);} }
+
+        a {
+            color: #e75480;
+        }
+
+        a:hover {
+            color: #c7446c;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.98);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
     </style>
 </head>
+
 <body>
 
     <div class="register-card">
@@ -88,21 +132,48 @@
             @csrf
 
             <div class="mb-3">
-                <label for="name" class="form-label">
-                    <i class="fa-solid fa-user me-1"></i>Full Name
+                <label for="fname" class="form-label">
+                    <i class="fa-solid fa-user me-1"></i>First Name
                 </label>
-                <input type="text" class="form-control @error('name') is-invalid @enderror"
-                       id="name" name="name" value="{{ old('name') }}" required autofocus>
-                @error('name') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                <input type="text" class="form-control @error('fname') is-invalid @enderror" id="fname"
+                    name="fname" value="{{ old('fname') }}" required>
+                @error('fname')
+                    <div class="invalid-feedback">{{ $message }}</div>
+                @enderror
             </div>
+
+            <div class="mb-3">
+                <label for="lname" class="form-label">
+                    <i class="fa-solid fa-user me-1"></i>Last Name
+                </label>
+                <input type="text" class="form-control @error('lname') is-invalid @enderror" id="lname"
+                    name="lname" value="{{ old('lname') }}" required>
+                @error('lname')
+                    <div class="invalid-feedback">{{ $message }}</div>
+                @enderror
+            </div>
+
+            <div class="mb-3">
+                <label for="username" class="form-label">
+                    <i class="fa-solid fa-id-card me-1"></i>Username
+                </label>
+                <input type="text" class="form-control @error('username') is-invalid @enderror" id="username"
+                    name="username" value="{{ old('username') }}" required>
+                @error('username')
+                    <div class="invalid-feedback">{{ $message }}</div>
+                @enderror
+            </div>
+
 
             <div class="mb-3">
                 <label for="email" class="form-label">
                     <i class="fa-solid fa-envelope me-1"></i>Email
                 </label>
-                <input type="email" class="form-control @error('email') is-invalid @enderror"
-                       id="email" name="email" value="{{ old('email') }}" required>
-                @error('email') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                <input type="email" class="form-control @error('email') is-invalid @enderror" id="email"
+                    name="email" value="{{ old('email') }}" required>
+                @error('email')
+                    <div class="invalid-feedback">{{ $message }}</div>
+                @enderror
             </div>
 
             <div class="mb-3">
@@ -110,13 +181,15 @@
                     <i class="fa-solid fa-lock me-1"></i>Password
                 </label>
                 <div class="input-with-icon">
-                    <input type="password" class="form-control @error('password') is-invalid @enderror"
-                           id="password" name="password" required>
+                    <input type="password" class="form-control @error('password') is-invalid @enderror" id="password"
+                        name="password" required>
                     <button type="button" class="toggle-password" id="togglePassword" aria-label="Show password">
                         <i class="fa-solid fa-eye" aria-hidden="true"></i>
                     </button>
                 </div>
-                @error('password') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
+                @error('password')
+                    <div class="invalid-feedback d-block">{{ $message }}</div>
+                @enderror
             </div>
 
             <div class="mb-3">
@@ -124,8 +197,10 @@
                     <i class="fa-solid fa-lock me-1"></i>Confirm Password
                 </label>
                 <div class="input-with-icon">
-                    <input type="password" class="form-control" id="password_confirmation" name="password_confirmation" required>
-                    <button type="button" class="toggle-password" id="toggleConfirmPassword" aria-label="Show password">
+                    <input type="password" class="form-control" id="password_confirmation" name="password_confirmation"
+                        required>
+                    <button type="button" class="toggle-password" id="toggleConfirmPassword"
+                        aria-label="Show password">
                         <i class="fa-solid fa-eye" aria-hidden="true"></i>
                     </button>
                 </div>
@@ -161,4 +236,5 @@
         setupToggle('password_confirmation', 'toggleConfirmPassword');
     </script>
 </body>
+
 </html>

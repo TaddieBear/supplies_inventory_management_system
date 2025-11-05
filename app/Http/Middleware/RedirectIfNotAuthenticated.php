@@ -16,12 +16,11 @@ class RedirectIfNotAuthenticated
      * @param  string  $guard      The auth guard, e.g., 'admin' or 'web'
      * @param  string  $redirectTo Route name to redirect if not authenticated
      */
-    public function handle(Request $request, Closure $next, string $guard = 'web', string $redirectTo = 'login')
+    public function handle($request, Closure $next, $role)
     {
-        if (!Auth::guard($guard)->check()) {
-            return redirect()->route($redirectTo);
+        if (!Auth::check() || Auth::user()->user_type !== $role) {
+            return redirect()->route('login')->with('error', 'Unauthorized access.');
         }
-
         return $next($request);
     }
 }

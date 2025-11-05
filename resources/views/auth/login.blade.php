@@ -118,6 +118,21 @@
 </head>
 
 <body>
+    <!-- Toast Container -->
+    <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1100">
+        @if (session('success'))
+            <div class="toast align-items-center text-bg-white border-0 show" role="alert" aria-live="assertive"
+                aria-atomic="true">
+                <div class="d-flex">
+                    <div class="toast-body">
+                        {{ session('success') }}
+                    </div>
+                    <button type="button" class="btn-close btn-close-dark me-2 m-auto" data-bs-dismiss="toast"
+                        aria-label="Close"></button>
+                </div>
+            </div>
+        @endif
+    </div>
 
     <div class="login-card">
         <div class="text-center mb-4">
@@ -191,6 +206,18 @@
             icon.classList.toggle('fa-eye', !isHidden);
             icon.classList.toggle('fa-eye-slash', isHidden);
             togglePasswordBtn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+        });
+    </script>
+    <script>
+        // Auto-show and auto-hide toast
+        document.addEventListener("DOMContentLoaded", function() {
+            const toastElList = [].slice.call(document.querySelectorAll('.toast'))
+            const toastList = toastElList.map(function(toastEl) {
+                return new bootstrap.Toast(toastEl, {
+                    delay: 4000
+                });
+            });
+            toastList.forEach(toast => toast.show());
         });
     </script>
 </body>

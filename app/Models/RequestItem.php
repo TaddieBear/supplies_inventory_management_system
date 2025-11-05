@@ -13,8 +13,12 @@ class RequestItem extends Model
         'request_id',
         'supply_id',
         'quantity',
+        'approved_quantity', // ✅ existing column
+        'custom_item_name', // ✅ newly added
+        'custom_item_description', // ✅ newly added
     ];
 
+    // Relationships
     public function request()
     {
         return $this->belongsTo(Request::class);

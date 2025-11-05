@@ -12,14 +12,20 @@ class Request extends Model
     protected $fillable = [
         'teacher_id',
         'status',
+        'is_priority',       // ✅ added
+        'priority_date',     // ✅ added
+        'priority_reason',   // ✅ added
         'requested_at',
         'approved_by',
         'approved_at',
+        'remarks',           // ✅ added
     ];
 
     protected $casts = [
         'requested_at' => 'datetime',
         'approved_at'  => 'datetime',
+        'priority_date' => 'datetime',
+        'is_priority'  => 'boolean',
     ];
 
     public function teacher()
@@ -33,6 +39,10 @@ class Request extends Model
     }
 
     public function items()
+    {
+        return $this->hasMany(RequestItem::class);
+    }
+    public function requestItems()
     {
         return $this->hasMany(RequestItem::class);
     }

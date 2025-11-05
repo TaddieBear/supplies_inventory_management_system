@@ -16,6 +16,7 @@ class Supply extends Model
         'quantity',
         'unit',
         'item_type',
+        'supply_img', // 👈 added
     ];
 
     public function category()

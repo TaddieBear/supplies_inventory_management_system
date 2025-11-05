@@ -178,24 +178,24 @@
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a href="{{ route('admin.supplies') }}"
-                        class="nav-link {{ request()->routeIs('admin.supplies') ? 'active' : '' }}">
+                    <a href="{{ route('admin.supplies.index') }}"
+                        class="nav-link {{ request()->routeIs('admin.supplies.index') ? 'active' : '' }}">
                         <i class="fa fa-boxes"></i> <span>Supplies</span>
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a href="{{ route('admin.staff') }}"
-                        class="nav-link {{ request()->routeIs('admin.staff') ? 'active' : '' }}">
+                    <a href="{{ route('admin.staff.index') }}"
+                        class="nav-link {{ request()->routeIs('admin.staff.index') ? 'active' : '' }}">
                         <i class="fa fa-users"></i> <span>Staff</span>
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a href="{{ route('admin.requests') }}"
-                        class="nav-link {{ request()->routeIs('admin.requests') ? 'active' : '' }}">
+                    <a href="{{ route('admin.requests.index') }}"
+                        class="nav-link {{ request()->routeIs('admin.requests.index') ? 'active' : '' }}">
                         <i class="fa fa-clipboard-list"></i> <span>Requests</span>
                     </a>
                 </li>
-                <li class="nav-item">
+                {{-- <li class="nav-item">
                     <a href="{{ route('requests.logs') }}"
                         class="nav-link {{ request()->routeIs('requests.logs') ? 'active' : '' }}">
                         <i class="fa fa-history"></i> <span>Request Logs</span>
@@ -212,7 +212,7 @@
                         class="nav-link {{ request()->routeIs('settings.index') ? 'active' : '' }}">
                         <i class="fa fa-cog"></i> <span>Settings</span>
                     </a>
-                </li>
+                </li> --}}
             </ul>
 
 
