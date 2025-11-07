@@ -5,6 +5,9 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use App\Mail\StaffAccountCreated;
+use Illuminate\Support\Facades\Log;
 
 class StaffController extends Controller
 {
@@ -12,15 +15,14 @@ class StaffController extends Controller
      * Display a listing of all staff (teachers).
      */
     public function index(Request $request)
-{
-    // Get filter values from request
-    $roles = $request->input('roles', ['teacher', 'admin']); // default both
+    {
+        // Get filter values from request
+        $roles = $request->input('roles', ['teacher', 'admin']); // default both
 
-    $staff = User::whereIn('user_type', $roles)->get();
+        $staff = User::whereIn('user_type', $roles)->get();
 
-    return view('admin.staff', compact('staff', 'roles'));
-}
-
+        return view('admin.staff', compact('staff', 'roles'));
+    }
 
     /**
      * Store a newly created staff member.
@@ -32,24 +34,32 @@ class StaffController extends Controller
             'lname'     => 'required|string|max:255',
             'username'  => 'required|string|max:255|unique:users',
             'email'     => 'required|email|max:255|unique:users',
-            'password'  => 'required|string|min:6|confirmed',
             'user_type' => 'required|in:admin,teacher',
         ]);
 
-        User::create([
+        // Auto-generate password
+        $defaultPassword = 'epamnhs2025';
+
+        $user = User::create([
             'fname'     => $request->fname,
             'lname'     => $request->lname,
             'username'  => $request->username,
             'email'     => $request->email,
-            'password'  => Hash::make($request->password),
+            'password'  => Hash::make($defaultPassword),
             'user_type' => $request->user_type,
             'status'    => 'approved', // auto-approved
         ]);
 
-        return redirect()->route('admin.staff.index')->with('success', 'Staff member created successfully.');
+        // Send email with credentials
+        try {
+            Mail::to($user->email)->send(new StaffAccountCreated($user, $defaultPassword));
+        } catch (\Exception $e) {
+            // Log the error but don't stop the process
+            Log::error('Failed to send email to ' . $user->email . ': ' . $e->getMessage());
+        }
+
+        return redirect()->route('admin.staff.index')->with('success', 'Staff member created successfully. Login credentials have been sent to their email.');
     }
-
-
 
     /**
      * Approve the specified staff account.

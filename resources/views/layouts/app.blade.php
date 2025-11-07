@@ -230,11 +230,12 @@
                     <div class="dropdown">
                         <a href="#" class="d-flex align-items-center text-decoration-none dropdown-toggle"
                             data-bs-toggle="dropdown">
-                            <i class="fa fa-user-circle fa-lg me-2"></i> Admin
+                            <i class="fa fa-user-circle fa-lg me-2"></i>
+                            {{ (Auth::user()->fname ?? '') . ' ' . (Auth::user()->lname ?? '') ?: Auth::user()->name }}
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end">
-                            <li><a class="dropdown-item" href="#">Profile</a></li>
-                            <li><a class="dropdown-item" href="#">Settings</a></li>
+                            {{-- <li><a class="dropdown-item" href="#">Profile</a></li>
+                            <li><a class="dropdown-item" href="#">Settings</a></li> --}}
                             <li>
                                 <hr class="dropdown-divider">
                             </li>

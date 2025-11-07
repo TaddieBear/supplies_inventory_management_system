@@ -8,8 +8,10 @@ use App\Http\Controllers\StaffController;
 use App\Http\Controllers\SuppliesCategoryController;
 use App\Http\Controllers\RequestController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\TeacherController;
 use App\Http\Controllers\Teacher\TeacherRequestController;
 use App\Http\Controllers\Teacher\DashboardController as TeacherDashboardController;
+
 
 /*
 |--------------------------------------------------------------------------
@@ -100,9 +102,19 @@ Route::middleware([
     ->prefix('teacher')
     ->name('teacher.')
     ->group(function () {
-         Route::get('/dashboard', [TeacherDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/dashboard', [TeacherDashboardController::class, 'index'])->name('dashboard');
+        Route::post('/change-password', [TeacherDashboardController::class, 'changePassword'])->name('change-password');
         Route::get('/supplies', [App\Http\Controllers\Teacher\SuppliesRequestController::class, 'index'])->name('supplies');
         Route::post('/supplies/request', [App\Http\Controllers\Teacher\SuppliesRequestController::class, 'store'])->name('supplies.request');
         Route::get('/my-requests', [TeacherRequestController::class, 'index'])->name('my-requests');
         Route::post('/my-requests/{id}/cancel', [TeacherRequestController::class, 'cancel'])->name('my-requests.cancel');
+
+        // Profile routes
+        Route::get('/profile', [App\Http\Controllers\Teacher\ProfileController::class, 'index'])->name('profile');
+        Route::put('/profile', [App\Http\Controllers\Teacher\ProfileController::class, 'update'])->name('profile.update');
+        Route::put('/profile/password', [App\Http\Controllers\Teacher\ProfileController::class, 'updatePassword'])->name('profile.password');
+
+        Route::get('/notifications/fetch', [TeacherController::class, 'fetchNotifications'])->name('notifications.fetch');
+        Route::post('/notifications/{id}/read', [TeacherController::class, 'markNotificationAsRead']);
+        Route::post('/notifications/mark-all-read', [TeacherController::class, 'markAllNotificationsAsRead'])->name('notifications.mark-all-read');
     });

@@ -10,10 +10,12 @@ use App\Models\Request as SupplyRequest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use App\Mail\TeacherRequestSubmitted;
+use App\Mail\AdminRequestNotification;
 
 class SuppliesRequestController extends Controller
 {
-    // Show all supplies
     public function index(Request $request)
     {
         $search = $request->get('search');
@@ -31,10 +33,8 @@ class SuppliesRequestController extends Controller
         return view('teacher.supplies', compact('supplies', 'search'));
     }
 
-    // Store a new supply request
     public function store(Request $request)
     {
-        // Debug: Log all incoming request data
         Log::info('Supply Request Data:', [
             'selected_supplies' => $request->selected_supplies,
             'quantities' => $request->quantities,
@@ -58,7 +58,6 @@ class SuppliesRequestController extends Controller
         DB::beginTransaction();
 
         try {
-            // Create a new pending request
             $supplyRequest = SupplyRequest::create([
                 'teacher_id' => $teacher->id,
                 'status' => 'pending',
@@ -67,7 +66,6 @@ class SuppliesRequestController extends Controller
 
             // Process regular supply items
             foreach ($request->selected_supplies as $supplyId) {
-                // Skip if it's the "other" option
                 if ($supplyId === 'other') {
                     continue;
                 }
@@ -83,7 +81,6 @@ class SuppliesRequestController extends Controller
                     throw new \Exception("Requested quantity for {$supply->item_name} exceeds available stock.");
                 }
 
-                // Save request items
                 RequestItem::create([
                     'request_id' => $supplyRequest->id,
                     'supply_id' => $supplyId,
@@ -93,12 +90,11 @@ class SuppliesRequestController extends Controller
                 $hasRegularItems = true;
             }
 
-            // Handle custom items (OTHERS)
+            // Handle custom items
             if ($request->filled('custom_items') && is_array($request->custom_items)) {
                 Log::info('Processing custom items:', ['custom_items' => $request->custom_items]);
 
                 foreach ($request->custom_items as $index => $customItem) {
-                    // More thorough validation
                     if (isset($customItem['name']) && isset($customItem['quantity']) && 
                         !empty(trim($customItem['name'])) && $customItem['quantity'] > 0) {
                         
@@ -118,12 +114,31 @@ class SuppliesRequestController extends Controller
                 }
             }
 
-            // Ensure at least one item was added
             if (!$hasRegularItems && !$hasCustomItems) {
                 throw new \Exception("No valid items were added to the request.");
             }
 
             DB::commit();
+            
+            // ✅ Load relationships for email
+            $supplyRequest->load(['teacher', 'items.supply']);
+            
+            // ✅ Send email notifications
+            try {
+                // Email to teacher
+                Mail::to($teacher->email)->send(new TeacherRequestSubmitted($supplyRequest));
+                
+                // Email to admin
+                Mail::to('lalahmikay@gmail.com')->send(new AdminRequestNotification($supplyRequest));
+                
+                Log::info('Email notifications sent successfully', ['request_id' => $supplyRequest->id]);
+            } catch (\Exception $mailException) {
+                // Log email error but don't fail the request
+                Log::error('Failed to send email notifications:', [
+                    'error' => $mailException->getMessage(),
+                    'request_id' => $supplyRequest->id
+                ]);
+            }
             
             Log::info('Supply request created successfully:', [
                 'request_id' => $supplyRequest->id,

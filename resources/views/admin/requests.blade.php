@@ -225,7 +225,7 @@
                                                             @endif
                                                         </td>
 
-                                                        {{-- Items --}}
+                                                        {{-- Items Column (for All Requests Tab) --}}
                                                         <td>
                                                             <ul class="list-unstyled mb-0">
                                                                 @foreach ($req->items as $item)
@@ -233,24 +233,64 @@
                                                                         <div
                                                                             class="d-flex justify-content-between align-items-start">
                                                                             <div>
-                                                                                <span
-                                                                                    class="fw-semibold text-dark item-name">{{ $item->supply->item_name }}</span>
-                                                                                <span
-                                                                                    class="badge bg-secondary ms-2 item-quantity">×
-                                                                                    {{ $item->quantity }}</span>
-                                                                                @if ($req->status == 'approved' && isset($item->approved_quantity))
+                                                                                @if ($item->supply)
+                                                                                    {{-- Regular Supply Item --}}
                                                                                     <span
-                                                                                        class="badge bg-success ms-1 approved-quantity">Approved:
-                                                                                        {{ $item->approved_quantity }}</span>
-                                                                                @endif
-                                                                                <div class="small text-muted mt-1">
-                                                                                    <i class="fas fa-box me-1"></i>Current
-                                                                                    Stock:
+                                                                                        class="fw-semibold text-dark item-name">{{ $item->supply->item_name }}</span>
                                                                                     <span
-                                                                                        class="{{ $item->supply->quantity >= $item->quantity ? 'text-success' : 'text-danger' }} item-stock">
-                                                                                        {{ $item->supply->quantity }}
+                                                                                        class="badge bg-secondary ms-2 item-quantity">×
+                                                                                        {{ $item->quantity }}</span>
+                                                                                    @if ($req->status == 'approved' && isset($item->approved_quantity))
+                                                                                        <span
+                                                                                            class="badge bg-success ms-1 approved-quantity">Approved:
+                                                                                            {{ $item->approved_quantity }}</span>
+                                                                                    @endif
+                                                                                    <div class="small text-muted mt-1">
+                                                                                        <i
+                                                                                            class="fas fa-box me-1"></i>Current
+                                                                                        Stock:
+                                                                                        <span
+                                                                                            class="{{ $item->supply->quantity >= $item->quantity ? 'text-success' : 'text-danger' }} item-stock">
+                                                                                            {{ $item->supply->quantity }}
+                                                                                        </span>
+                                                                                    </div>
+                                                                                @elseif ($item->custom_item_name)
+                                                                                    {{-- Custom Item with Name --}}
+                                                                                    <span
+                                                                                        class="fw-semibold text-dark item-name">{{ $item->custom_item_name }}</span>
+                                                                                    <span class="badge bg-info ms-2">Custom
+                                                                                        Item</span>
+                                                                                    <span
+                                                                                        class="badge bg-secondary ms-2 item-quantity">×
+                                                                                        {{ $item->quantity }}</span>
+                                                                                    @if ($req->status == 'approved' && isset($item->approved_quantity))
+                                                                                        <span
+                                                                                            class="badge bg-success ms-1 approved-quantity">Approved:
+                                                                                            {{ $item->approved_quantity }}</span>
+                                                                                    @endif
+                                                                                    @if ($item->custom_item_description)
+                                                                                        <div class="small text-muted mt-1">
+                                                                                            <i
+                                                                                                class="fas fa-info-circle me-1"></i>{{ $item->custom_item_description }}
+                                                                                        </div>
+                                                                                    @endif
+                                                                                @else
+                                                                                    {{-- Fallback for corrupted/incomplete data --}}
+                                                                                    <span
+                                                                                        class="fw-semibold text-danger item-name">
+                                                                                        <i
+                                                                                            class="fas fa-exclamation-triangle me-1"></i>Invalid
+                                                                                        Item (ID: {{ $item->id }})
                                                                                     </span>
-                                                                                </div>
+                                                                                    <span
+                                                                                        class="badge bg-secondary ms-2 item-quantity">×
+                                                                                        {{ $item->quantity }}</span>
+                                                                                    <div class="small text-danger mt-1">
+                                                                                        <i class="fas fa-bug me-1"></i>This
+                                                                                        item has missing data. Please
+                                                                                        contact administrator.
+                                                                                    </div>
+                                                                                @endif
                                                                             </div>
                                                                         </div>
                                                                     </li>
@@ -413,27 +453,49 @@
                                                     </div>
                                                 </div>
                                             </td>
+                                            {{-- PRIORITY QUEUE TAB - Items Column --}}
                                             <td>
                                                 <ul class="list-unstyled mb-0">
                                                     @foreach ($req->items as $item)
                                                         <li class="mb-1">
-                                                            <span
-                                                                class="fw-semibold">{{ $item->supply->item_name }}</span>
-                                                            <small class="text-muted">× {{ $item->quantity }}</small>
-                                                            <small
-                                                                class="{{ $item->supply->quantity >= $item->quantity ? 'text-success' : 'text-danger' }} d-block">
-                                                                <i class="fas fa-box me-1"></i>Stock:
-                                                                {{ $item->supply->quantity }}
-                                                                @if ($item->supply->quantity >= $item->quantity)
-                                                                    <i class="fas fa-check-circle ms-1"></i>
-                                                                @else
-                                                                    <i class="fas fa-exclamation-triangle ms-1"></i>
+                                                            @if ($item->supply)
+                                                                {{-- Regular Supply Item --}}
+                                                                <span
+                                                                    class="fw-semibold">{{ $item->supply->item_name }}</span>
+                                                                <small class="text-muted">× {{ $item->quantity }}</small>
+                                                                <small
+                                                                    class="{{ $item->supply->quantity >= $item->quantity ? 'text-success' : 'text-danger' }} d-block">
+                                                                    <i class="fas fa-box me-1"></i>Stock:
+                                                                    {{ $item->supply->quantity }}
+                                                                    @if ($item->supply->quantity >= $item->quantity)
+                                                                        <i class="fas fa-check-circle ms-1"></i>
+                                                                    @else
+                                                                        <i class="fas fa-exclamation-triangle ms-1"></i>
+                                                                    @endif
+                                                                </small>
+                                                            @elseif ($item->custom_item_name)
+                                                                {{-- Custom Item --}}
+                                                                <span
+                                                                    class="fw-semibold">{{ $item->custom_item_name }}</span>
+                                                                <span class="badge bg-info badge-sm ms-1">Custom</span>
+                                                                <small class="text-muted">× {{ $item->quantity }}</small>
+                                                                @if ($item->custom_item_description)
+                                                                    <small
+                                                                        class="text-muted d-block">{{ Str::limit($item->custom_item_description, 30) }}</small>
                                                                 @endif
-                                                            </small>
+                                                            @else
+                                                                {{-- Fallback --}}
+                                                                <span class="fw-semibold text-danger">
+                                                                    <i class="fas fa-exclamation-triangle me-1"></i>Invalid
+                                                                    Item
+                                                                </span>
+                                                                <small class="text-muted">× {{ $item->quantity }}</small>
+                                                            @endif
                                                         </li>
                                                     @endforeach
                                                 </ul>
                                             </td>
+
                                             <td>
                                                 <small
                                                     class="text-muted">{{ Str::limit($req->priority_reason ?? 'N/A', 50) }}</small>
@@ -659,6 +721,17 @@
 
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script>
+        function getItemName(item) {
+            // Try to get supply item name first
+            const supplyName = $(item).find('.item-name').first().text().trim();
+
+            // If it's an invalid item, skip it or use a placeholder
+            if (supplyName.includes('Invalid Item')) {
+                return 'Item Data Missing';
+            }
+
+            return supplyName;
+        }
         $(document).ready(function() {
             // Initialize tooltips
             var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
@@ -1104,33 +1177,43 @@
                 if (requestDate >= startDate && requestDate <= endDate) {
                     const items = [];
                     $(this).find('.item-name').each(function(index) {
-                        const itemName = $(this).text().trim();
+                        const itemName = getItemName(this); // Use the helper function
+
+                        // Skip invalid items in PDF
+                        if (itemName === 'Item Data Missing') {
+                            return;
+                        }
+
                         const quantity = $(this).closest('li').find('.item-quantity').text().trim();
                         const approved = $(this).closest('li').find('.approved-quantity').text().trim();
-                        const stock = $(this).closest('li').find('.item-stock').text().trim();
+                        const stockElement = $(this).closest('li').find('.item-stock');
+                        const stock = stockElement.length > 0 ? stockElement.text().trim() : 'N/A';
 
                         items.push(
                             `${itemName} ${quantity}${approved ? ' ' + approved : ''} (Stock: ${stock})`
                         );
                     });
 
-                    const status = $(this).find('.request-status').text().trim();
-                    const date = $(this).find('.request-date').text().trim();
-                    const time = $(this).find('.request-time').text().trim();
+                    // Only add row if there are valid items
+                    if (items.length > 0) {
+                        const status = $(this).find('.request-status').text().trim();
+                        const date = $(this).find('.request-date').text().trim();
+                        const time = $(this).find('.request-time').text().trim();
 
-                    tableData.push([
-                        rowNumber++,
-                        items.join('\n'),
-                        status,
-                        `${date}\n${time}`
-                    ]);
+                        tableData.push([
+                            rowNumber++,
+                            items.join('\n'),
+                            status,
+                            `${date}\n${time}`
+                        ]);
+                    }
                 }
             });
 
             if (tableData.length === 0) {
                 doc.setFontSize(10);
                 doc.setFont(undefined, 'normal');
-                doc.text('No requests found for the selected period.', 14, yPosition);
+                doc.text('No valid requests found for the selected period.', 14, yPosition);
                 return;
             }
 

@@ -7,38 +7,52 @@ use App\Models\Request as SupplyRequest;
 use App\Models\Supply;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Mail;
+use App\Mail\RequestApproved;
+use App\Mail\RequestDenied;
+use Illuminate\Support\Facades\Log;
 
 class RequestController extends Controller
 {
     public function index()
     {
-        // Get all requests, prioritize priority requests first
         $requests = SupplyRequest::with(['teacher', 'items.supply'])
             ->orderBy('is_priority', 'desc')
             ->orderBy('priority_date', 'asc')
             ->latest('requested_at')
             ->get();
 
-        // Get only priority requests for the priority tab
+        $requests->each(function ($request) {
+            $request->items = $request->items->filter(function ($item) {
+                return ($item->supply_id && $item->supply) || 
+                       (!empty($item->custom_item_name));
+            });
+        });
+
         $priorityRequests = SupplyRequest::with(['teacher', 'items.supply'])
             ->where('is_priority', true)
             ->where('status', 'pending')
             ->orderBy('priority_date', 'asc')
             ->get();
 
+        $priorityRequests->each(function ($request) {
+            $request->items = $request->items->filter(function ($item) {
+                return ($item->supply_id && $item->supply) || 
+                       (!empty($item->custom_item_name));
+            });
+        });
+
         return view('admin.requests', compact('requests', 'priorityRequests'));
     }
 
-    // ✅ Approve request with partial quantities and remarks
     public function approve(Request $request, $id)
     {
-        $supplyRequest = SupplyRequest::with('items.supply')->findOrFail($id);
+        $supplyRequest = SupplyRequest::with(['items.supply', 'teacher'])->findOrFail($id);
 
         if ($supplyRequest->status !== 'pending') {
             return back()->with('warning', 'This request has already been processed.');
         }
 
-        // Validate the approved quantities and remarks
         $validated = $request->validate([
             'approved_quantities' => 'required|array',
             'approved_quantities.*' => 'required|integer|min:0',
@@ -48,7 +62,6 @@ class RequestController extends Controller
         $approvedQuantities = $validated['approved_quantities'];
         $remarks = $validated['remarks'] ?? null;
 
-        // Check if all approved quantities are 0 (essentially a denial)
         $totalApproved = array_sum($approvedQuantities);
         if ($totalApproved == 0) {
             return back()->with('error', 'Cannot approve with 0 quantities for all items.');
@@ -56,44 +69,60 @@ class RequestController extends Controller
 
         $hasPartialApproval = false;
 
-        // Process each item
         foreach ($supplyRequest->items as $item) {
-            $approvedQty = $approvedQuantities[$item->id] ?? 0;
-
-            // Validate approved quantity doesn't exceed requested
-            if ($approvedQty > $item->quantity) {
-                return back()->with('error', "Approved quantity for {$item->supply->item_name} cannot exceed requested quantity.");
+            if (!$item->supply && empty($item->custom_item_name)) {
+                continue;
             }
 
-            // Check if this is a partial approval
+            $approvedQty = $approvedQuantities[$item->id] ?? 0;
+
+            if ($approvedQty > $item->quantity) {
+                $itemName = $item->supply ? $item->supply->item_name : $item->custom_item_name;
+                return back()->with('error', "Approved quantity for {$itemName} cannot exceed requested quantity.");
+            }
+
             if ($approvedQty < $item->quantity && $approvedQty > 0) {
                 $hasPartialApproval = true;
             }
 
-            $supply = $item->supply;
+            if ($item->supply) {
+                $supply = $item->supply;
 
-            // Check stock availability
-            if ($supply->quantity < $approvedQty) {
-                return back()->with('error', "Insufficient stock for {$supply->item_name}. Available: {$supply->quantity}");
+                if ($supply->quantity < $approvedQty) {
+                    return back()->with('error', "Insufficient stock for {$supply->item_name}. Available: {$supply->quantity}");
+                }
+
+                $supply->quantity -= $approvedQty;
+                $supply->save();
             }
 
-            // Deduct stock
-            $supply->quantity -= $approvedQty;
-            $supply->save();
-
-            // Update the item with approved quantity
             $item->approved_quantity = $approvedQty;
             $item->save();
         }
 
-        // Update request status
         $supplyRequest->update([
             'status' => 'approved',
             'approved_by' => Auth::id(),
             'approved_at' => Carbon::now('Asia/Manila'),
             'remarks' => $remarks,
-            'is_priority' => false, // Remove from priority if it was there
+            'is_priority' => false,
         ]);
+
+        // ✅ Send email notification to teacher
+        try {
+            Mail::to($supplyRequest->teacher->email)
+                ->send(new RequestApproved($supplyRequest, $hasPartialApproval));
+            
+            Log::info('Approval email sent', [
+                'request_id' => $supplyRequest->id,
+                'teacher_email' => $supplyRequest->teacher->email
+            ]);
+        } catch (\Exception $mailException) {
+            Log::error('Failed to send approval email:', [
+                'error' => $mailException->getMessage(),
+                'request_id' => $supplyRequest->id
+            ]);
+        }
 
         $message = $hasPartialApproval 
             ? 'Request partially approved. Remaining items added to priority queue.' 
@@ -102,10 +131,9 @@ class RequestController extends Controller
         return back()->with('success', $message);
     }
 
-    // ✅ Deny request with remarks and option to add to priority
     public function deny(Request $request, $id)
     {
-        $supplyRequest = SupplyRequest::findOrFail($id);
+        $supplyRequest = SupplyRequest::with('teacher')->findOrFail($id);
 
         if ($supplyRequest->status !== 'pending') {
             return back()->with('warning', 'This request has already been processed.');
@@ -128,6 +156,23 @@ class RequestController extends Controller
             'priority_reason' => $addToPriority ? $validated['deny_remarks'] : null,
         ]);
 
+        // ✅ Send email notification to teacher
+        try {
+            Mail::to($supplyRequest->teacher->email)
+                ->send(new RequestDenied($supplyRequest, $addToPriority));
+            
+            Log::info('Denial/Priority email sent', [
+                'request_id' => $supplyRequest->id,
+                'added_to_priority' => $addToPriority,
+                'teacher_email' => $supplyRequest->teacher->email
+            ]);
+        } catch (\Exception $mailException) {
+            Log::error('Failed to send denial/priority email:', [
+                'error' => $mailException->getMessage(),
+                'request_id' => $supplyRequest->id
+            ]);
+        }
+
         $message = $addToPriority 
             ? 'Request added to priority queue. They will be notified when supplies are available.' 
             : 'Request has been denied.';
@@ -135,7 +180,6 @@ class RequestController extends Controller
         return back()->with($addToPriority ? 'info' : 'error', $message);
     }
 
-    // ✅ Add request to priority manually
     public function addToPriority($id)
     {
         $request = SupplyRequest::findOrFail($id);
@@ -154,7 +198,6 @@ class RequestController extends Controller
         return back()->with('success', 'Request added to priority queue successfully!');
     }
 
-    // ✅ Remove from priority
     public function removeFromPriority($id)
     {
         $request = SupplyRequest::findOrFail($id);
@@ -168,10 +211,9 @@ class RequestController extends Controller
         return back()->with('success', 'Request removed from priority queue.');
     }
 
-    // ✅ Process priority requests (auto-approve when stock is available)
     public function processPriorityRequests()
     {
-        $priorityRequests = SupplyRequest::with(['items.supply'])
+        $priorityRequests = SupplyRequest::with(['items.supply', 'teacher'])
             ->where('is_priority', true)
             ->where('status', 'pending')
             ->orderBy('priority_date', 'asc')
@@ -182,20 +224,28 @@ class RequestController extends Controller
         foreach ($priorityRequests as $request) {
             $canApprove = true;
 
-            // Check if all items have sufficient stock
             foreach ($request->items as $item) {
-                if ($item->supply->quantity < $item->quantity) {
+                if (!$item->supply && empty($item->custom_item_name)) {
+                    continue;
+                }
+
+                if ($item->supply && $item->supply->quantity < $item->quantity) {
                     $canApprove = false;
                     break;
                 }
             }
 
-            // Auto-approve if stock is sufficient
             if ($canApprove) {
                 foreach ($request->items as $item) {
-                    $supply = $item->supply;
-                    $supply->quantity -= $item->quantity;
-                    $supply->save();
+                    if (!$item->supply && empty($item->custom_item_name)) {
+                        continue;
+                    }
+
+                    if ($item->supply) {
+                        $supply = $item->supply;
+                        $supply->quantity -= $item->quantity;
+                        $supply->save();
+                    }
 
                     $item->approved_quantity = $item->quantity;
                     $item->save();
@@ -208,6 +258,21 @@ class RequestController extends Controller
                     'is_priority' => false,
                     'remarks' => 'Auto-approved from priority queue.',
                 ]);
+
+                // ✅ Send email notification
+                try {
+                    Mail::to($request->teacher->email)
+                        ->send(new RequestApproved($request, false));
+                    
+                    Log::info('Priority auto-approval email sent', [
+                        'request_id' => $request->id
+                    ]);
+                } catch (\Exception $mailException) {
+                    Log::error('Failed to send priority approval email:', [
+                        'error' => $mailException->getMessage(),
+                        'request_id' => $request->id
+                    ]);
+                }
 
                 $processedCount++;
             }

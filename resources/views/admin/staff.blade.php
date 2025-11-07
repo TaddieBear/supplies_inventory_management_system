@@ -156,6 +156,9 @@
                         <div class="mb-3">
                             <label for="email" class="form-label">Email</label>
                             <input type="email" name="email" id="email" class="form-control" required>
+                            <small class="text-muted" id="emailHelpText" style="display: none;">
+                                <i class="fas fa-info-circle me-1"></i>Login credentials will be sent to this email.
+                            </small>
                         </div>
                         <div class="mb-3">
                             <label for="role" class="form-label">Role</label>
@@ -164,6 +167,14 @@
                                 <option value="admin">Admin</option>
                             </select>
                         </div>
+                        
+                        {{-- Password Info Alert (Only shown when adding) --}}
+                        <div class="alert alert-info" id="passwordInfoAlert" style="display: none;">
+                            <i class="fas fa-key me-2"></i>
+                            <small>A default password (<strong>epamnhs2025</strong>) will be generated and sent to the user's email.</small>
+                        </div>
+
+                        {{-- Status Field (Only shown when editing) --}}
                         <div class="mb-3" id="statusWrapper" style="display: none;">
                             <label for="status" class="form-label">Status</label>
                             <select name="status" id="status" class="form-select">
@@ -172,16 +183,18 @@
                                 <option value="banned">Banned</option>
                             </select>
                         </div>
-                        <div class="mb-3" id="passwordWrapper">
-                            <label for="password" class="form-label">Password</label>
+
+                        {{-- Password Fields (Only shown when editing) --}}
+                        <div class="mb-3" id="passwordWrapper" style="display: none;">
+                            <label for="password" class="form-label">New Password (Optional)</label>
                             <input type="password" name="password" id="password" class="form-control">
+                            <small class="text-muted">Leave blank to keep current password</small>
                         </div>
-                        <div class="mb-3" id="passwordConfirmationWrapper">
-                            <label for="password_confirmation" class="form-label">Confirm Password</label>
+                        <div class="mb-3" id="passwordConfirmationWrapper" style="display: none;">
+                            <label for="password_confirmation" class="form-label">Confirm New Password</label>
                             <input type="password" name="password_confirmation" id="password_confirmation"
                                 class="form-control">
                         </div>
-
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-outline-secondary rounded-pill"
@@ -243,11 +256,19 @@
                     $('#modalSubmitBtn').text('Add User');
                     $('#userForm').attr('action', '{{ route('admin.staff.store') }}');
                     $('#userForm').attr('method', 'POST');
+                    
+                    // Show password info alert and email help text
+                    $('#passwordInfoAlert').show();
+                    $('#emailHelpText').show();
+                    
+                    // Hide status and password fields for Add mode
                     $('#statusWrapper').hide();
-                    $('#passwordWrapper, #passwordConfirmationWrapper').show();
+                    $('#passwordWrapper, #passwordConfirmationWrapper').hide();
 
-                    // Add required for Add mode
-                    $('#password, #password_confirmation').attr('required', true);
+                    // Remove required attribute from password fields
+                    $('#password, #password_confirmation').removeAttr('required');
+                    
+                    // Reset form
                     $('#userForm')[0].reset();
                 } else if (mode === 'edit' && user) {
                     $('#userModalLabel').html('<i class="fas fa-edit me-2"></i>Edit User');
@@ -264,10 +285,15 @@
                     $('#role').val(user.user_type);
                     $('#status').val(user.status);
 
+                    // Hide password info alert and email help text
+                    $('#passwordInfoAlert').hide();
+                    $('#emailHelpText').hide();
+                    
+                    // Show status and password fields for Edit mode
                     $('#statusWrapper').show();
-                    $('#passwordWrapper, #passwordConfirmationWrapper').hide();
+                    $('#passwordWrapper, #passwordConfirmationWrapper').show();
 
-                    // Remove required for Edit mode
+                    // Remove required attribute from password fields (optional in edit mode)
                     $('#password, #password_confirmation').removeAttr('required');
                 }
             }
@@ -297,7 +323,6 @@
             });
         });
     </script>
-
 
     <style>
         .table-row-hover:hover {

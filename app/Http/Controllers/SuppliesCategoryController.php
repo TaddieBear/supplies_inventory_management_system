@@ -7,6 +7,9 @@ use App\Models\Category;
 use App\Models\Supply;
 use Illuminate\Support\Facades\Storage;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
+use Illuminate\Support\Facades\Mail;
+use App\Mail\LowStockAlert;
+use Illuminate\Support\Facades\Log;
 
 class SuppliesCategoryController extends Controller
 {
@@ -44,6 +47,7 @@ class SuppliesCategoryController extends Controller
             'new_quantity' => $supply->quantity
         ]);
     }
+
     /**
      * Display list of categories and supplies
      */
@@ -117,13 +121,14 @@ class SuppliesCategoryController extends Controller
             'supply_img' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048'
         ]);
 
-        // Handle image upload
         if ($request->hasFile('supply_img')) {
             $validated['supply_img'] = $request->file('supply_img')->store('supplies', 'public');
         }
 
-        // Create supply (QR code generated on-the-fly in frontend)
-        Supply::create($validated);
+        $supply = Supply::create($validated);
+
+        // ✅ Check stock level after creation
+        $this->checkStockLevel($supply);
 
         return redirect()->back()->with('success', 'Supply added successfully!');
     }
@@ -143,11 +148,10 @@ class SuppliesCategoryController extends Controller
             'supply_img'  => 'nullable|image|mimes:jpg,jpeg,png,gif|max:2048',
         ]);
 
+        $oldQuantity = $supply->quantity;
         $data = $request->all();
 
-        // ✅ Handle new image upload
         if ($request->hasFile('supply_img')) {
-            // Delete old image if exists
             if ($supply->supply_img && Storage::disk('public')->exists($supply->supply_img)) {
                 Storage::disk('public')->delete($supply->supply_img);
             }
@@ -157,6 +161,11 @@ class SuppliesCategoryController extends Controller
 
         $supply->update($data);
 
+        // ✅ Check stock level after update (if quantity decreased)
+        if ($supply->quantity <= 10 && $supply->quantity < $oldQuantity) {
+            $this->checkStockLevel($supply);
+        }
+
         return redirect()->back()->with('success', 'Supply updated successfully!');
     }
 
@@ -165,7 +174,6 @@ class SuppliesCategoryController extends Controller
      */
     public function destroySupply(Supply $supply)
     {
-        // ✅ Delete image file if exists
         if ($supply->supply_img && Storage::disk('public')->exists($supply->supply_img)) {
             Storage::disk('public')->delete($supply->supply_img);
         }
@@ -173,14 +181,41 @@ class SuppliesCategoryController extends Controller
         $supply->delete();
         return redirect()->back()->with('success', 'Supply deleted successfully!');
     }
+
+    /**
+     * ✅ Check stock level and send alert if needed
+     */
+    private function checkStockLevel(Supply $supply)
+    {
+        // Reload with category relationship
+        $supply->load('category');
+
+        // Send alert if quantity is 10 or below
+        if ($supply->quantity <= 10) {
+            try {
+                Mail::to('lalahmikay@gmail.com')->send(new LowStockAlert($supply));
+                
+                Log::info('Low stock alert sent', [
+                    'supply_id' => $supply->id,
+                    'item_name' => $supply->item_name,
+                    'quantity' => $supply->quantity,
+                    'is_out_of_stock' => $supply->quantity <= 0
+                ]);
+            } catch (\Exception $mailException) {
+                Log::error('Failed to send low stock alert:', [
+                    'error' => $mailException->getMessage(),
+                    'supply_id' => $supply->id,
+                    'item_name' => $supply->item_name
+                ]);
+            }
+        }
+    }
+
     /**
      * Generate QR Code image and save to storage
      */
     private function generateQRCodeImage($supplyId, $itemName)
     {
-        // Using SimpleSoftwareIO/simple-qrcode package
-        // Install: composer require simplesoftwareio/simple-qrcode
-
         $qrCode = QrCode::format('png')
             ->size(300)
             ->generate($supplyId);

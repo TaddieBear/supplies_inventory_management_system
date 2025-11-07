@@ -20,6 +20,7 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+             $table->timestamp('password_changed_at')->nullable();
             $table->enum('user_type', ['admin', 'teacher'])->default('teacher');
             $table->enum('status', ['approved', 'pending', 'banned'])->default('pending');
             $table->rememberToken();
@@ -94,7 +95,7 @@ return new class extends Migration
         Schema::create('request_items', function (Blueprint $table) {
             $table->id();
             $table->foreignId('request_id')->constrained('requests')->cascadeOnDelete();
-            $table->foreignId('supply_id')->constrained('supplies')->cascadeOnDelete();
+            $table->foreignId('supply_id')->nullable()->constrained('supplies')->nullOnDelete();
              $table->string('custom_item_name')->nullable();
             $table->text('custom_item_description')->nullable();
             $table->unsignedInteger('quantity');
@@ -108,6 +109,17 @@ return new class extends Migration
             $table->id();
             $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
             $table->string('action'); // e.g. "Added 20 pencils"
+            $table->timestamps();
+        });
+
+         Schema::create('notifications', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('user_id')->constrained()->onDelete('cascade');
+            $table->string('title');
+            $table->text('message');
+            $table->string('type')->default('info'); // success, warning, info, danger, approved, rejected, pending
+            $table->string('link')->nullable();
+            $table->boolean('is_read')->default(false);
             $table->timestamps();
         });
     }
@@ -125,5 +137,6 @@ return new class extends Migration
         Schema::dropIfExists('sessions');
         Schema::dropIfExists('password_reset_tokens');
         Schema::dropIfExists('users');
+        Schema::dropIfExists('notifications');
     }
 };
