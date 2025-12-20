@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Supply;
 use App\Models\Category;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 
 class DashboardController extends Controller
 {
@@ -14,6 +16,15 @@ class DashboardController extends Controller
      */
     public function index(Request $request)
     {
+        // Check if user needs to change password (first login)
+        $user = Auth::user();
+        $showPasswordModal = !$user->password_changed_at && !session('password_modal_shown');
+        
+        // Mark modal as shown for this session
+        if ($showPasswordModal) {
+            session(['password_modal_shown' => true]);
+        }
+
         // Start building the query
         $query = Supply::with('category');
 
@@ -54,7 +65,8 @@ class DashboardController extends Controller
             'categories',
             'totalSupplies',
             'availableSupplies',
-            'lowStockSupplies'
+            'lowStockSupplies',
+            'showPasswordModal'
         ));
     }
 
@@ -66,5 +78,36 @@ class DashboardController extends Controller
         $supply = Supply::with('category')->findOrFail($id);
 
         return view('teacher.supply-details', compact('supply'));
+    }
+
+    /**
+     * Handle password change for first-time login
+     */
+    public function changePassword(Request $request)
+    {
+        $request->validate([
+            'current_password' => 'required',
+            'new_password' => 'required|min:8|confirmed',
+        ]);
+
+        $user = Auth::user();
+
+        // Verify current password
+        if (!Hash::check($request->current_password, $user->password)) {
+            return response()->json([
+                'success' => false,
+                'errors' => ['current_password' => ['Current password is incorrect']]
+            ], 422);
+        }
+
+        // Update password
+        $user->password = Hash::make($request->new_password);
+        $user->password_changed_at = now();
+        $user->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Password changed successfully'
+        ]);
     }
 }

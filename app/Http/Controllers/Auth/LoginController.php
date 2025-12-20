@@ -25,7 +25,7 @@ class LoginController extends Controller
     public function login(Request $request)
     {
         $credentials = $request->validate([
-            'email'    => ['required', 'email'],
+            'email' => ['required', 'email'],
             'password' => ['required'],
         ]);
 
@@ -36,7 +36,7 @@ class LoginController extends Controller
             // Check status
             if ($user->status !== 'approved') {
                 Auth::logout();
-                return back()->with('error', 'Your account is not approved yet. Please wait for admin approval.');
+                return back()->withInput()->with('error', 'Your account is not approved yet. Please wait for admin approval.');
             }
 
             // Redirect by user_type
@@ -54,7 +54,7 @@ class LoginController extends Controller
 
         // Failed login
         Log::warning('Failed login attempt', ['email' => $request->email, 'ip' => $request->ip()]);
-        return back()->with('error', 'Invalid email or password.');
+        return back()->withInput()->with('error', 'Invalid email or password.');
     }
 
 

@@ -11,19 +11,27 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     protected $fillable = [
-        'fname', 'lname', 'username', 'email', 'password',
-        'user_type', 'status',
+        'fname',
+        'lname',
+        'username',
+        'email',
+        'password',
+        'user_type',
+        'status',
+        'password_changed_at', // ✅ Add this line
     ];
 
     protected $hidden = [
-        'password', 'remember_token',
+        'password',
+        'remember_token',
     ];
 
     protected $casts = [
         'email_verified_at' => 'datetime',
+        'password_changed_at' => 'datetime', // ✅ Automatically cast to Carbon instance
     ];
 
-    // Relationships
+    // ✅ Relationships
     public function requests()
     {
         return $this->hasMany(Request::class, 'teacher_id');
@@ -37,5 +45,11 @@ class User extends Authenticatable
     public function auditLogs()
     {
         return $this->hasMany(AuditLog::class);
+    }
+    // app/Models/User.php
+
+    public function notifications()
+    {
+        return $this->hasMany(Notification::class);
     }
 }

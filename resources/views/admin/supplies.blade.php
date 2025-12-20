@@ -4,6 +4,31 @@
 
 @section('content')
     <div class="container-fluid py-4">
+        {{-- Session Alerts --}}
+        @if (session('success'))
+            <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm rounded-4 mb-4" role="alert">
+                <i class="fa-solid fa-circle-check me-2"></i> {{ session('success') }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        @endif
+
+        @if (session('error'))
+            <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm rounded-4 mb-4" role="alert">
+                <i class="fa-solid fa-circle-exclamation me-2"></i> {{ session('error') }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        @endif
+
+        @if ($errors->any())
+            <div class="alert alert-warning alert-dismissible fade show border-0 shadow-sm rounded-4 mb-4" role="alert">
+                <ul class="mb-0 text-dark"></ul></ul>
+                    @foreach ($errors->all() as $error)
+                        <li><i class="fa-solid fa-triangle-exclamation me-2"></i> {{ $error }}</li>
+                    @endforeach
+                </ul>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        @endif
 
         <!-- HEADER -->
         <div class="d-flex justify-content-between align-items-center mb-4">
@@ -11,6 +36,10 @@
                 <i class="fa-solid fa-boxes-stacked me-2"></i> Supplies Management
             </h4>
             <div>
+                <button class="btn btn-warning me-2 shadow-sm rounded-pill px-3" data-bs-toggle="modal"
+                    data-bs-target="#generateReportModal">
+                    <i class="fa fa-file-pdf me-1"></i> Generate Report
+                </button>
                 <button class="btn btn-info me-2 shadow-sm rounded-pill px-3" data-bs-toggle="modal"
                     data-bs-target="#qrScannerModal">
                     <i class="fa fa-qrcode me-1"></i> Scan QR Code
@@ -111,6 +140,7 @@
                         <tr>
                             <th class="text-center">#</th>
                             <th>Image</th>
+                            <th>SKU</th>
                             <th>Category</th>
                             <th>Item Name</th>
                             <th>Description</th>
@@ -127,13 +157,14 @@
                                 <td class="text-center fw-semibold">{{ $index + 1 }}</td>
                                 <td class="text-center">
                                     @if ($supply->supply_img)
-                                        <img src="{{ asset('storage/' . $supply->supply_img) }}" alt="Supply Image"
+                                        <img src="{{ asset($supply->supply_img) }}" alt="Supply Image"
                                             class="rounded border shadow-sm" width="60" height="60"
                                             style="object-fit: cover;">
                                     @else
                                         <span class="text-muted fst-italic">No Image</span>
                                     @endif
                                 </td>
+                                <td class="fw-semibold text-primary">{{ $supply->sku ?? '—' }}</td>
                                 <td class="fw-semibold">{{ $supply->category->category_name ?? 'Uncategorized' }}</td>
                                 <td class="fw-semibold text-dark">{{ $supply->item_name }}</td>
                                 <td class="text-muted">{{ $supply->description ?? '—' }}</td>
@@ -169,8 +200,7 @@
                             </tr>
 
                             <!-- Edit Supply Modal -->
-                            <div class="modal fade" id="editSupplyModal{{ $supply->id }}" tabindex="-1"
-                                aria-hidden="true">
+                            <div class="modal fade" id="editSupplyModal{{ $supply->id }}" tabindex="-1" aria-hidden="true">
                                 <div class="modal-dialog modal-lg modal-dialog-centered">
                                     <div class="modal-content rounded-4 shadow">
                                         <div class="modal-header bg-warning text-dark rounded-top-4">
@@ -178,14 +208,14 @@
                                             <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                                         </div>
                                         <form action="{{ route('admin.supplies.update', $supply->id) }}" method="POST"
-                                            enctype="multipart/form-data">
+                                            enctype="multipart/form-data" class="edit-supply-form" data-supply-id="{{ $supply->id }}">
                                             @csrf @method('PATCH')
                                             <div class="modal-body">
                                                 <div class="row g-3">
                                                     <div class="col-md-6">
-                                                        <label class="form-label fw-semibold">Item Name</label>
-                                                        <input type="text" name="item_name" class="form-control"
-                                                            value="{{ $supply->item_name }}">
+                                                        <label class="form-label fw-semibold">SKU</label>
+                                                        <input type="text" name="sku" class="form-control"
+                                                            value="{{ $supply->sku }}" placeholder="Enter SKU">
                                                     </div>
                                                     <div class="col-md-6">
                                                         <label class="form-label fw-semibold">Category</label>
@@ -200,13 +230,20 @@
                                                         </select>
                                                     </div>
                                                     <div class="col-md-12">
+                                                        <label class="form-label fw-semibold">Item Name</label>
+                                                        <input type="text" name="item_name" class="form-control"
+                                                            value="{{ $supply->item_name }}" required>
+                                                        <div class="invalid-feedback" id="edit-item-name-error-{{ $supply->id }}" style="display: none;"></div>
+                                                    </div>
+                                                    <div class="col-md-12">
                                                         <label class="form-label fw-semibold">Description</label>
                                                         <textarea name="description" class="form-control" rows="2">{{ $supply->description }}</textarea>
+                                                        <div class="invalid-feedback" id="edit-description-error-{{ $supply->id }}" style="display: none;"></div>
                                                     </div>
                                                     <div class="col-md-4">
                                                         <label class="form-label fw-semibold">Quantity</label>
                                                         <input type="number" name="quantity" class="form-control"
-                                                            value="{{ $supply->quantity }}">
+                                                            value="{{ $supply->quantity }}" required>
                                                     </div>
                                                     <div class="col-md-4">
                                                         <label class="form-label fw-semibold">Unit</label>
@@ -232,7 +269,7 @@
                                                         <div class="mt-2">
                                                             @if ($supply->supply_img)
                                                                 <img id="preview{{ $supply->id }}"
-                                                                    src="{{ asset('storage/' . $supply->supply_img) }}"
+                                                                    src="{{ asset($supply->supply_img) }}"
                                                                     alt="Current Image" width="100" height="100"
                                                                     class="rounded border shadow-sm">
                                                             @else
@@ -247,8 +284,7 @@
                                             <div class="modal-footer">
                                                 <button type="button" class="btn btn-secondary rounded-pill"
                                                     data-bs-dismiss="modal">Cancel</button>
-                                                <button type="submit"
-                                                    class="btn btn-warning rounded-pill px-3">Update</button>
+                                                <button type="submit" class="btn btn-warning rounded-pill px-3">Update</button>
                                             </div>
                                         </form>
                                     </div>
@@ -361,77 +397,138 @@
 
     <!-- Add Supply Modal -->
     <div class="modal fade" id="addSupplyModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header bg-primary text-white">
-                    <h5 class="modal-title"><i class="fa fa-plus-circle me-2"></i>Add New Supply</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="fa fa-plus-circle me-2"></i>Add New Supply</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+
+            <form action="{{ route('admin.supplies.store') }}" method="POST" enctype="multipart/form-data" id="addSupplyForm">
+                @csrf
+                <div class="modal-body">
+                    <div class="row g-3">
+
+                        <div class="col-md-6">
+                            <label class="form-label">SKU</label>
+                            <input type="text" name="sku" class="form-control" 
+                                placeholder="Enter SKU" value="{{ old('sku') }}">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Category</label>
+                            <select name="category_id" class="form-select">
+                                <option value="">Uncategorized</option>
+                                @foreach ($categories as $category)
+                                    <option value="{{ $category->id }}" {{ old('category_id') == $category->id ? 'selected' : '' }}>
+                                        {{ $category->category_name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="col-md-12">
+                            <label class="form-label">Item Name</label>
+                            <input type="text" name="item_name" class="form-control @error('item_name') is-invalid @enderror" 
+                                placeholder="Enter supply name" value="{{ old('item_name') }}" required>
+                            @error('item_name')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                            <div class="invalid-feedback" id="add-item-name-error" style="display: none;"></div>
+                        </div>
+
+                        <div class="col-md-12">
+                            <label class="form-label">Description</label>
+                            <textarea name="description" class="form-control @error('description') is-invalid @enderror" 
+                                rows="2" placeholder="Enter description">{{ old('description') }}</textarea>
+                            @error('description')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                            <div class="invalid-feedback" id="add-description-error" style="display: none;"></div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Quantity</label>
+                            <input type="number" name="quantity" class="form-control" 
+                                placeholder="Enter quantity" min="0" value="{{ old('quantity') }}" required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Unit</label>
+                            <input type="text" name="unit" class="form-control"
+                                placeholder="e.g. pcs, box, ream" value="{{ old('unit') }}">
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Type</label>
+                            <select name="item_type" class="form-select" required>
+                                <option value="consumable" {{ old('item_type') == 'consumable' ? 'selected' : '' }}>Consumable</option>
+                                <option value="non_consumable" {{ old('item_type') == 'non_consumable' ? 'selected' : '' }}>Non-Consumable</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-12">
+                            <label class="form-label">Upload Image</label>
+                            <input type="file" name="supply_img" class="form-control" accept="image/*">
+                            <small class="text-muted">Allowed formats: JPG, JPEG, PNG, GIF (max: 2MB)</small>
+                        </div>
+
+                    </div>
                 </div>
 
-                <form action="{{ route('admin.supplies.store') }}" method="POST" enctype="multipart/form-data">
-                    @csrf
-                    <div class="modal-body">
-                        <div class="row g-3">
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="addSupplySubmit">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 
-                            <div class="col-md-6">
-                                <label class="form-label">Item Name</label>
-                                <input type="text" name="item_name" class="form-control"
-                                    placeholder="Enter supply name" required>
-                            </div>
-
-                            <div class="col-md-6">
-                                <label class="form-label">Category</label>
-                                <select name="category_id" class="form-select">
-                                    <option value="">Uncategorized</option>
-                                    @foreach ($categories as $category)
-                                        <option value="{{ $category->id }}">{{ $category->category_name }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-
-                            <div class="col-md-12">
-                                <label class="form-label">Description</label>
-                                <textarea name="description" class="form-control" rows="2" placeholder="Enter description"></textarea>
-                            </div>
-
-                            <div class="col-md-4">
-                                <label class="form-label">Quantity</label>
-                                <input type="number" name="quantity" class="form-control" placeholder="Enter quantity"
-                                    min="0" required>
-                            </div>
-
-                            <div class="col-md-4">
-                                <label class="form-label">Unit</label>
-                                <input type="text" name="unit" class="form-control"
-                                    placeholder="e.g. pcs, box, ream">
-                            </div>
-
-                            <div class="col-md-4">
-                                <label class="form-label">Type</label>
-                                <select name="item_type" class="form-select" required>
-                                    <option value="consumable">Consumable</option>
-                                    <option value="non_consumable">Non-Consumable</option>
-                                </select>
-                            </div>
-
-                            <div class="col-md-12">
-                                <label class="form-label">Upload Image</label>
-                                <input type="file" name="supply_img" class="form-control" accept="image/*">
-                                <small class="text-muted">Allowed formats: JPG, JPEG, PNG, GIF (max: 2MB)</small>
-                            </div>
-
-                        </div>
+    <!-- Generate Report Modal -->
+    <div class="modal fade" id="generateReportModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-md modal-dialog-centered">
+            <div class="modal-content rounded-4 shadow">
+                <div class="modal-header bg-warning text-dark rounded-top-4">
+                    <h5 class="modal-title"><i class="fa fa-file-pdf me-2"></i>Generate Inventory Report</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Select Month</label>
+                        <select id="reportMonth" class="form-select">
+                            <option value="01" {{ date('m') == '01' ? 'selected' : '' }}>January</option>
+                            <option value="02" {{ date('m') == '02' ? 'selected' : '' }}>February</option>
+                            <option value="03" {{ date('m') == '03' ? 'selected' : '' }}>March</option>
+                            <option value="04" {{ date('m') == '04' ? 'selected' : '' }}>April</option>
+                            <option value="05" {{ date('m') == '05' ? 'selected' : '' }}>May</option>
+                            <option value="06" {{ date('m') == '06' ? 'selected' : '' }}>June</option>
+                            <option value="07" {{ date('m') == '07' ? 'selected' : '' }}>July</option>
+                            <option value="08" {{ date('m') == '08' ? 'selected' : '' }}>August</option>
+                            <option value="09" {{ date('m') == '09' ? 'selected' : '' }}>September</option>
+                            <option value="10" {{ date('m') == '10' ? 'selected' : '' }}>October</option>
+                            <option value="11" {{ date('m') == '11' ? 'selected' : '' }}>November</option>
+                            <option value="12" {{ date('m') == '12' ? 'selected' : '' }}>December</option>
+                        </select>
                     </div>
-
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button class="btn btn-primary">Save</button>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Select Year</label>
+                        <select id="reportYear" class="form-select">
+                            @for ($year = date('Y'); $year >= 2020; $year--)
+                                <option value="{{ $year }}" {{ $year == date('Y') ? 'selected' : '' }}>{{ $year }}</option>
+                            @endfor
+                        </select>
                     </div>
-                </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary rounded-pill" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-warning rounded-pill px-3" onclick="generatePDFReport()">
+                        <i class="fa fa-download me-1"></i> Generate PDF
+                    </button>
+                </div>
             </div>
         </div>
     </div>
-
 
     <!-- Libraries -->
     <link href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css" rel="stylesheet">
@@ -441,6 +538,8 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
 
     <script>
         $(document).ready(function() {
@@ -594,6 +693,386 @@
                     Swal.fire('Error', 'Failed to update quantity', 'error');
                 });
         });
+
+        // Trigger SweetAlert for session messages if they exist
+        @if(session('success'))
+            Swal.fire({
+                icon: 'success',
+                title: 'Success!',
+                text: "{{ session('success') }}",
+                timer: 3000,
+                showConfirmButton: false
+            });
+        @endif
+
+        @if(session('error'))
+            Swal.fire({
+                icon: 'error',
+                title: 'Operation Failed',
+                text: "{{ session('error') }}",
+            });
+        @endif
+
+        // Real-time validation for Add Supply form
+            let addCheckTimeout;
+            const addItemNameInput = document.querySelector('#addSupplyForm input[name="item_name"]');
+            const addDescriptionInput = document.querySelector('#addSupplyForm textarea[name="description"]');
+            const addSubmitBtn = document.getElementById('addSupplySubmit');
+
+            function checkAddDuplicate() {
+                const itemName = addItemNameInput.value.trim();
+                const description = addDescriptionInput.value.trim();
+
+                if (!itemName) return;
+
+                clearTimeout(addCheckTimeout);
+                addCheckTimeout = setTimeout(() => {
+                    fetch('{{ route("admin.supplies.checkDuplicate") }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                        },
+                        body: JSON.stringify({ item_name: itemName, description: description })
+                    })
+                    .then(res => res.json())
+                    .then(data => {
+                        const itemNameError = document.getElementById('add-item-name-error');
+                        const descError = document.getElementById('add-description-error');
+                        
+                        if (data.exists) {
+                            addItemNameInput.classList.add('is-invalid');
+                            addDescriptionInput.classList.add('is-invalid');
+                            itemNameError.textContent = 'A supply with this name and description already exists.';
+                            descError.textContent = 'A supply with this name and description already exists.';
+                            itemNameError.style.display = 'block';
+                            descError.style.display = 'block';
+                            addSubmitBtn.disabled = true;
+                        } else {
+                            addItemNameInput.classList.remove('is-invalid');
+                            addDescriptionInput.classList.remove('is-invalid');
+                            itemNameError.style.display = 'none';
+                            descError.style.display = 'none';
+                            addSubmitBtn.disabled = false;
+                        }
+                    });
+                }, 500);
+            }
+
+            addItemNameInput.addEventListener('input', checkAddDuplicate);
+            addDescriptionInput.addEventListener('input', checkAddDuplicate);
+
+            // Real-time validation for Edit Supply forms
+            document.querySelectorAll('.edit-supply-form').forEach(form => {
+                const supplyId = form.dataset.supplyId;
+                const itemNameInput = form.querySelector('input[name="item_name"]');
+                const descriptionInput = form.querySelector('textarea[name="description"]');
+                const submitBtn = form.querySelector('button[type="submit"]');
+                let editCheckTimeout;
+
+                function checkEditDuplicate() {
+                    const itemName = itemNameInput.value.trim();
+                    const description = descriptionInput.value.trim();
+
+                    if (!itemName) return;
+
+                    clearTimeout(editCheckTimeout);
+                    editCheckTimeout = setTimeout(() => {
+                        fetch('{{ route("admin.supplies.checkDuplicate") }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                            },
+                            body: JSON.stringify({ 
+                                item_name: itemName, 
+                                description: description,
+                                supply_id: supplyId
+                            })
+                        })
+                        .then(res => res.json())
+                        .then(data => {
+                            const itemNameError = document.getElementById(`edit-item-name-error-${supplyId}`);
+                            const descError = document.getElementById(`edit-description-error-${supplyId}`);
+                            
+                            if (data.exists) {
+                                itemNameInput.classList.add('is-invalid');
+                                descriptionInput.classList.add('is-invalid');
+                                itemNameError.textContent = 'Another supply with this name and description already exists.';
+                                descError.textContent = 'Another supply with this name and description already exists.';
+                                itemNameError.style.display = 'block';
+                                descError.style.display = 'block';
+                                submitBtn.disabled = true;
+                            } else {
+                                itemNameInput.classList.remove('is-invalid');
+                                descriptionInput.classList.remove('is-invalid');
+                                itemNameError.style.display = 'none';
+                                descError.style.display = 'none';
+                                submitBtn.disabled = false;
+                            }
+                        });
+                    }, 500);
+                }
+
+                itemNameInput.addEventListener('input', checkEditDuplicate);
+                descriptionInput.addEventListener('input', checkEditDuplicate);
+            });
+
+            // Reopen modal with errors if validation failed
+            @if ($errors->any() && old('item_name'))
+                document.addEventListener('DOMContentLoaded', function() {
+                    new bootstrap.Modal(document.getElementById('addSupplyModal')).show();
+                });
+            @endif
+
+        // PDF Generation Function
+        async function generatePDFReport() {
+            const month = document.getElementById('reportMonth').value;
+            const year = document.getElementById('reportYear').value;
+            const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 
+                              'July', 'August', 'September', 'October', 'November', 'December'];
+            const monthName = monthNames[parseInt(month) - 1];
+
+            // Close modal
+            bootstrap.Modal.getInstance(document.getElementById('generateReportModal')).hide();
+
+            // Show loading
+            Swal.fire({
+                title: 'Generating PDF...',
+                text: 'Please wait',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            try {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF('p', 'mm', 'a4');
+
+                // Convert images to base64
+                const depedLogo = await getBase64FromUrl('{{ asset('img/depedSeal.png') }}');
+                const epamnhsLogo = await getBase64FromUrl('{{ asset('img/epamnhsLogo.png') }}');
+
+                // Page dimensions
+                const pageWidth = doc.internal.pageSize.getWidth();
+                const pageHeight = doc.internal.pageSize.getHeight();
+                const margin = 15;
+                const centerX = pageWidth / 2;
+
+                // ========== LOGO POSITIONING ==========
+                // To adjust logo positions, modify these values:
+                // - logoSize: Change logo dimensions (e.g., 15 = 15mm x 15mm)
+                // - logoY: Vertical position from top (increase = move down, decrease = move up)
+                // - logoInset: Distance from edge (increase = move logos closer to center)
+                
+                const logoSize = 15; // Logo width and height in mm
+                const logoY = 10;    // Distance from top of page in mm
+                const logoInset = 65; // Distance from left/right edge (increase to move inward)
+                let currentY = logoY + 5; // Starting Y position for text
+                
+                // Left logo (DepEd) - beside the 3 lines
+                doc.addImage(depedLogo, 'PNG', logoInset, logoY, logoSize, logoSize);
+                
+                // Right logo (EPAMNHS) - beside the 3 lines
+                doc.addImage(epamnhsLogo, 'PNG', pageWidth - logoInset - logoSize, logoY, logoSize, logoSize);
+
+                // ========== TEXT CONTENT ==========
+                // To add a line break, use: currentY += [number];
+                // Example: currentY += 4; (adds 4mm space before next line)
+                // Larger number = bigger gap between lines
+                
+                // Header - Text (centered between logos)
+                doc.setFontSize(10);
+                doc.setFont('helvetica', 'normal');
+                doc.text('Department of Education', centerX, currentY, { align: 'center' });
+                
+                currentY += 4; // Line break: 4mm space
+                doc.text('Region 5', centerX, currentY, { align: 'center' });
+                
+                currentY += 4; // Line break: 4mm space
+                doc.text('Division of Camarines Sur', centerX, currentY, { align: 'center' });
+
+                // School Name and Address (below logos)
+                currentY = logoY + logoSize + 8; // Position below logos with 8mm gap
+                doc.setFontSize(14);
+                doc.setFont('times', 'bold'); // Old English style approximation
+                doc.text('Eusebia Paz Arroyo Memorial National High School', centerX, currentY, { align: 'center' });
+                
+                currentY += 5; // Line break: 5mm space
+                doc.setFontSize(10);
+                doc.setFont('helvetica', 'normal');
+                doc.text('Buluang, Baao, Camarines Sur', centerX, currentY, { align: 'center' });
+                
+                currentY += 12; // Line break: 6mm space
+                doc.setFontSize(11);
+                doc.setFont('helvetica', 'bold');
+                doc.text('Inventory Custodian Slip', centerX, currentY, { align: 'center' });
+                
+                currentY += 5;
+                doc.setFontSize(10);
+                doc.setFont('helvetica', 'normal');
+                doc.text(`Month: ${monthName} ${year}`, centerX, currentY, { align: 'center' });
+
+                // Prepare table data
+                const supplies = @json($supplies);
+                const tableData = supplies.map(supply => [
+                    supply.quantity || 0,
+                    supply.unit || '-',
+                    supply.sku || '-',
+                    supply.item_name || '-',
+                    supply.description || '-'
+                ]);
+
+                // Generate table
+                currentY += 5;
+                doc.autoTable({
+                    startY: currentY,
+                    head: [['Quantity', 'Unit', 'SKU', 'Item Name', 'Description']],
+                    body: tableData,
+                    theme: 'grid',
+                    headStyles: {
+                        fillColor: [41, 128, 185],
+                        textColor: 255,
+                        fontStyle: 'bold',
+                        halign: 'center'
+                    },
+                    columnStyles: {
+                        0: { halign: 'center', cellWidth: 20 },
+                        1: { halign: 'center', cellWidth: 20 },
+                        2: { halign: 'left', cellWidth: 30 },
+                        3: { halign: 'left', cellWidth: 50 },
+                        4: { halign: 'left', cellWidth: 'auto' }
+                    },
+                    styles: {
+                        fontSize: 9,
+                        cellPadding: 3
+                    },
+                    margin: { left: margin, right: margin }
+                });
+
+                // ========== SIGNATURE SECTION ==========
+                // Get the Y position after the table (no gap)
+                let finalY = doc.lastAutoTable.finalY;
+                const signatureStartY = finalY;
+                
+                // Calculate column positions to match table width
+                const tableStartX = margin;
+                const tableWidth = pageWidth - (margin * 2);
+                const columnWidth = tableWidth / 2;
+                const col1X = tableStartX;
+                const col2X = tableStartX + columnWidth;
+                const boxHeight = 45; // Height of signature box
+                
+                // Draw thin border boxes
+                // ========== BORDER THICKNESS CONTROL ==========
+                // To change border line thickness, modify the value below:
+                // - Smaller value (e.g., 0.1) = thinner lines
+                // - Larger value (e.g., 0.5, 1.0) = thicker lines
+                doc.setDrawColor(200, 200, 200); // Gray color to match table grid
+                doc.setLineWidth(0.1); // Border thickness in mm (adjust this value)
+                
+                // Left box
+                doc.rect(col1X, signatureStartY, columnWidth, boxHeight);
+                // Right box  
+                doc.rect(col2X, signatureStartY, columnWidth, boxHeight);
+                // Middle divider line
+                doc.line(col2X, signatureStartY, col2X, signatureStartY + boxHeight);
+                
+                // Column 1: Received from
+                finalY = signatureStartY + 7;
+                doc.setFontSize(10);
+                doc.setFont('helvetica', 'bold');
+                doc.text('Received from:', col1X + 5, finalY);
+                
+                finalY += 12; // Space for signature
+                doc.setFont('helvetica', 'normal');
+                doc.line(col1X + 5, finalY, col1X + columnWidth - 5, finalY); // Signature line
+                doc.setFontSize(8);
+                doc.text('(Signature over Printed Name)', col1X + columnWidth / 2, finalY + 3, { align: 'center' });
+                
+                finalY += 10;
+                doc.line(col1X + 5, finalY, col1X + columnWidth - 5, finalY); // Position line
+                doc.text('(Position/Office)', col1X + columnWidth / 2, finalY + 3, { align: 'center' });
+                
+                finalY += 10;
+                doc.line(col1X + 5, finalY, col1X + columnWidth - 5, finalY); // Date line
+                doc.text('(Date)', col1X + columnWidth / 2, finalY + 3, { align: 'center' });
+                
+                // Column 2: Received by
+                finalY = signatureStartY + 7;
+                doc.setFontSize(10);
+                doc.setFont('helvetica', 'bold');
+                doc.text('Received by:', col2X + 5, finalY);
+                
+                finalY += 12; // Space for signature
+                doc.setFont('helvetica', 'normal');
+                doc.line(col2X + 5, finalY, col2X + columnWidth - 5, finalY); // Signature line
+                doc.setFontSize(8);
+                doc.text('(Signature over Printed Name)', col2X + columnWidth / 2, finalY + 3, { align: 'center' });
+                
+                finalY += 10;
+                doc.line(col2X + 5, finalY, col2X + columnWidth - 5, finalY); // Position line
+                doc.text('(Position/Office)', col2X + columnWidth / 2, finalY + 3, { align: 'center' });
+                
+                finalY += 10;
+                doc.line(col2X + 5, finalY, col2X + columnWidth - 5, finalY); // Date line
+                doc.text('(Date)', col2X + columnWidth / 2, finalY + 3, { align: 'center' });
+
+                // Add footer with page numbers
+                const pageCount = doc.internal.getNumberOfPages();
+                for (let i = 1; i <= pageCount; i++) {
+                    doc.setPage(i);
+                    doc.setFontSize(8);
+                    doc.setFont('helvetica', 'normal');
+                    doc.text(
+                        `Page ${i} of ${pageCount}`,
+                        pageWidth / 2,
+                        pageHeight - 10,
+                        { align: 'center' }
+                    );
+                }
+
+                // Open in new tab
+                window.open(doc.output('bloburl'), '_blank');
+
+                Swal.close();
+                Swal.fire({
+                    icon: 'success',
+                    title: 'PDF Generated!',
+                    text: 'The report has been opened in a new tab.',
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+
+            } catch (error) {
+                console.error('PDF Generation Error:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: 'Failed to generate PDF. Please try again.'
+                });
+            }
+        }
+
+        // Helper function to convert image URL to base64
+        function getBase64FromUrl(url) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.crossOrigin = 'Anonymous';
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0);
+                    const dataURL = canvas.toDataURL('image/png');
+                    resolve(dataURL);
+                };
+                img.onerror = reject;
+                img.src = url;
+            });
+        }
     </script>
 
     <style>

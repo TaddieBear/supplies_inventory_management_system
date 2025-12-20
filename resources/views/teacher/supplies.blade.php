@@ -11,7 +11,7 @@
         {{-- 📝 Instruction --}}
         <p class="text-center text-white fst-italic fw-lighter mb-4">
             <i class="fa fa-info-circle me-2 text-white"></i>
-            Please select the items first before entering their quantities and sending a request.
+            Select items and quantities, then add them to your cart before submitting a request.
         </p>
 
         {{-- 🔍 Search Bar --}}
@@ -34,18 +34,23 @@
             </div>
         </div>
 
-        <form id="multiRequestForm" action="{{ route('teacher.supplies.request') }}" method="POST">
+        <form id="addToCartForm">
             @csrf
             <div class="row g-4">
                 @forelse ($supplies as $supply)
                     <div class="col-xl-3 col-lg-4 col-md-6 col-sm-12">
                         <div class="card supply-card border-0 shadow-sm h-100 position-relative overflow-hidden"
+                            data-supply-id="{{ $supply->id }}"
                             style="border-radius: 16px;">
+                            <!-- Selected Badge -->
+                            <div class="selected-badge">
+                                <i class="fa fa-check-circle"></i> Selected
+                            </div>
+                            
                             <div class="card-body d-flex flex-column align-items-center text-center p-4">
 
-                                {{-- 🖼 Supply Image --}}
                                 <div class="supply-image mb-3">
-                                    <img src="{{ $supply->supply_img ? asset('storage/' . $supply->supply_img) : asset('img/no-image.png') }}"
+                                    <img src="{{ $supply->supply_img ? asset($supply->supply_img) : asset('img/no-image.png') }}"
                                         alt="{{ $supply->item_name }}" class="img-fluid rounded shadow-sm"
                                         style="width: 110px; height: 110px; object-fit: cover;">
                                 </div>
@@ -100,7 +105,13 @@
                 {{-- 🆕 OTHERS Card --}}
                 <div class="col-xl-3 col-lg-4 col-md-6 col-sm-12">
                     <div class="card supply-card border-0 shadow-sm h-100 position-relative overflow-hidden"
+                        data-supply-id="other"
                         style="border-radius: 16px; border: 2px dashed #e91e63;">
+                        <!-- Selected Badge -->
+                        <div class="selected-badge">
+                            <i class="fa fa-check-circle"></i> Selected
+                        </div>
+                        
                         <div class="card-body d-flex flex-column align-items-center text-center p-4">
                             <div class="supply-image mb-3">
                                 <div class="d-flex align-items-center justify-content-center bg-light rounded shadow-sm"
@@ -143,11 +154,10 @@
                 </div>
             </div>
 
-            <div class="text-center mt-5">
-                <button type="submit" class="btn btn-pink px-5 py-2 fw-semibold" id="sendRequestBtn" disabled>
-                    <i class="fa fa-paper-plane me-2"></i> Send Request
-                </button>
-            </div>
+            <!-- Floating Add to Cart Button -->
+            <button type="button" class="btn btn-pink px-5 py-3 fw-semibold floating-send-btn" id="addToCartBtn" disabled>
+                <i class="fa fa-shopping-cart me-2"></i> Add to Cart
+            </button>
         </form>
     </div>
 
@@ -156,37 +166,39 @@
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const checkboxes = document.querySelectorAll('.supply-checkbox');
-            const sendBtn = document.getElementById('sendRequestBtn');
+            const addToCartBtn = document.getElementById('addToCartBtn');
             const otherCheckbox = document.getElementById('supplyCheckOther');
             const customItemsSection = document.getElementById('customItemsSection');
             const customItemsContainer = document.getElementById('customItemsContainer');
             const addCustomItemBtn = document.getElementById('addCustomItemBtn');
             let customItemCount = 0;
 
-            console.log('Script loaded'); // Debug
-
             // Disable all quantity inputs initially
             document.querySelectorAll('.quantity-input').forEach(input => input.disabled = true);
 
-            // Toggle quantity input for regular supplies
+            // Toggle quantity input and highlight for supplies
             checkboxes.forEach(cb => {
                 cb.addEventListener('change', function() {
-                    console.log('Checkbox changed:', this.id, this.checked); // Debug
-
+                    const card = this.closest('.supply-card');
+                    
                     // Handle regular supply items
                     if (this.id !== 'supplyCheckOther') {
-                        const qtyInput = this.closest('.card-body').querySelector(
-                        '.quantity-input');
+                        const qtyInput = this.closest('.card-body').querySelector('.quantity-input');
                         if (qtyInput) {
                             qtyInput.disabled = !this.checked;
                             if (!this.checked) qtyInput.value = '';
                         }
                     }
 
+                    // Toggle highlight
+                    if (this.checked) {
+                        card.classList.add('selected');
+                    } else {
+                        card.classList.remove('selected');
+                    }
+
                     // Handle OTHERS checkbox
                     if (this.id === 'supplyCheckOther') {
-                        console.log('Others checkbox clicked:', this.checked); // Debug
-
                         if (this.checked) {
                             customItemsSection.style.display = 'block';
                             // Add first item automatically
@@ -200,14 +212,18 @@
                         }
                     }
 
-                    updateSendButton();
+                    updateAddToCartButton();
                 });
+            });
+
+            // Add input listeners to quantity fields to update button state
+            document.querySelectorAll('.quantity-input').forEach(input => {
+                input.addEventListener('input', updateAddToCartButton);
             });
 
             // Add custom item function
             function addCustomItem() {
                 customItemCount++;
-                console.log('Adding custom item:', customItemCount); // Debug
 
                 const itemHtml = `
                     <div class="custom-item-row mb-3 p-3 border rounded position-relative bg-light" data-item="${customItemCount}">
@@ -231,42 +247,39 @@
 
                 customItemsContainer.insertAdjacentHTML('beforeend', itemHtml);
 
-                // Add event listeners to new inputs
                 const newRow = customItemsContainer.lastElementChild;
                 const removeBtn = newRow.querySelector('.remove-custom-item');
 
                 if (removeBtn) {
                     removeBtn.addEventListener('click', function(e) {
                         e.preventDefault();
-                        console.log('Removing custom item'); // Debug
                         this.closest('.custom-item-row').remove();
-                        updateSendButton();
+                        updateAddToCartButton();
                     });
                 }
 
-                // Add input event listeners for validation
                 newRow.querySelectorAll('.custom-item-input').forEach(input => {
-                    input.addEventListener('input', updateSendButton);
+                    input.addEventListener('input', updateAddToCartButton);
                 });
 
-                updateSendButton();
+                updateAddToCartButton();
             }
 
-            // Add custom item button click
             addCustomItemBtn.addEventListener('click', function(e) {
                 e.preventDefault();
-                console.log('Add custom item button clicked'); // Debug
                 addCustomItem();
             });
 
-            // Update send button state
-            function updateSendButton() {
-                console.log('Updating send button'); // Debug
-
-                // Check if any regular supply is selected
-                const anyRegularSupplySelected = Array.from(checkboxes).some(c =>
-                    c.checked && c.id !== 'supplyCheckOther'
-                );
+            // Update add to cart button state
+            function updateAddToCartButton() {
+                // Check if any regular supply is selected AND has valid quantity
+                const regularSuppliesValid = Array.from(checkboxes).some(c => {
+                    if (c.checked && c.id !== 'supplyCheckOther') {
+                        const qtyInput = c.closest('.card-body').querySelector('.quantity-input');
+                        return qtyInput && qtyInput.value && parseInt(qtyInput.value) > 0;
+                    }
+                    return false;
+                });
 
                 // Check if OTHERS is selected and has valid inputs
                 let customItemsValid = false;
@@ -282,97 +295,185 @@
                     }
                 }
 
-                const shouldEnable = anyRegularSupplySelected || customItemsValid;
-                sendBtn.disabled = !shouldEnable;
-
-                console.log('Button state:', {
-                    anyRegularSupplySelected,
-                    customItemsValid,
-                    shouldEnable
-                }); // Debug
+                const shouldEnable = regularSuppliesValid || customItemsValid;
+                addToCartBtn.disabled = !shouldEnable;
             }
 
-            // SweetAlert on form submit
-            const form = document.getElementById('multiRequestForm');
-            form.addEventListener('submit', function(e) {
+            // Add to Cart button click handler
+            addToCartBtn.addEventListener('click', async function(e) {
                 e.preventDefault();
 
-                if (sendBtn.disabled) {
+                if (this.disabled) {
                     Swal.fire({
                         icon: 'warning',
                         title: 'No Items Selected',
-                        text: 'Please select at least one item or add a custom item.',
+                        text: 'Please select at least one item and enter a quantity.',
                         confirmButtonColor: '#e91e63'
                     });
                     return;
                 }
 
+                // Validate that all selected items have quantities
+                let hasInvalidQuantities = false;
+                checkboxes.forEach(cb => {
+                    if (cb.checked && cb.id !== 'supplyCheckOther') {
+                        const qtyInput = cb.closest('.card-body').querySelector('.quantity-input');
+                        if (!qtyInput || !qtyInput.value || parseInt(qtyInput.value) <= 0) {
+                            hasInvalidQuantities = true;
+                        }
+                    }
+                });
+
+                if (hasInvalidQuantities) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Invalid Quantities',
+                        text: 'Please enter valid quantities (greater than 0) for all selected items.',
+                        confirmButtonColor: '#e91e63'
+                    });
+                    return;
+                }
+
+                // Show loading
                 Swal.fire({
-                    title: 'Sending Request...',
-                    text: 'Please wait while we submit your request.',
+                    title: 'Adding to Cart...',
+                    text: 'Please wait',
                     allowOutsideClick: false,
                     didOpen: () => Swal.showLoading()
                 });
 
-                this.submit();
+                // Collect all selected items
+                const itemsToAdd = [];
+
+                // Regular supplies
+                checkboxes.forEach(cb => {
+                    if (cb.checked && cb.id !== 'supplyCheckOther') {
+                        const qtyInput = cb.closest('.card-body').querySelector('.quantity-input');
+                        if (qtyInput && qtyInput.value > 0) {
+                            itemsToAdd.push({
+                                supply_id: cb.value,
+                                quantity: parseInt(qtyInput.value)
+                            });
+                        }
+                    }
+                });
+
+                // Custom items
+                if (otherCheckbox.checked) {
+                    const customItemRows = document.querySelectorAll('.custom-item-row');
+                    customItemRows.forEach(row => {
+                        const nameInput = row.querySelector('input[name*="[name]"]');
+                        const descInput = row.querySelector('input[name*="[description]"]');
+                        const qtyInput = row.querySelector('input[name*="[quantity]"]');
+                        
+                        if (nameInput.value.trim() && qtyInput.value > 0) {
+                            itemsToAdd.push({
+                                custom_item_name: nameInput.value.trim(),
+                                custom_item_description: descInput.value.trim(),
+                                quantity: parseInt(qtyInput.value)
+                            });
+                        }
+                    });
+                }
+
+                // Add items to cart one by one
+                let successCount = 0;
+                let failCount = 0;
+
+                for (const item of itemsToAdd) {
+                    try {
+                        const formData = new FormData();
+                        formData.append('_token', '{{ csrf_token() }}');
+                        
+                        if (item.supply_id) {
+                            formData.append('supply_id', item.supply_id);
+                        } else {
+                            formData.append('custom_item_name', item.custom_item_name);
+                            formData.append('custom_item_description', item.custom_item_description);
+                        }
+                        formData.append('quantity', item.quantity);
+
+                        const response = await fetch('{{ route("teacher.cart.add") }}', {
+                            method: 'POST',
+                            body: formData,
+                            headers: {
+                                'X-Requested-With': 'XMLHttpRequest'
+                            }
+                        });
+
+                        if (response.ok) {
+                            successCount++;
+                        } else {
+                            failCount++;
+                        }
+                    } catch (error) {
+                        failCount++;
+                        console.error('Error adding item:', error);
+                    }
+                }
+
+                // Show result
+                if (successCount > 0 && failCount === 0) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Added to Cart!',
+                        text: `${successCount} item(s) added successfully.`,
+                        confirmButtonColor: '#e91e63',
+                        timer: 2000
+                    }).then(() => {
+                        // Reset form
+                        checkboxes.forEach(cb => {
+                            cb.checked = false;
+                            const card = cb.closest('.supply-card');
+                            card.classList.remove('selected');
+                            
+                            if (cb.id !== 'supplyCheckOther') {
+                                const qtyInput = cb.closest('.card-body')?.querySelector('.quantity-input');
+                                if (qtyInput) {
+                                    qtyInput.disabled = true;
+                                    qtyInput.value = '';
+                                }
+                            }
+                        });
+                        
+                        customItemsSection.style.display = 'none';
+                        customItemsContainer.innerHTML = '';
+                        customItemCount = 0;
+                        updateAddToCartButton();
+                    });
+                } else if (successCount > 0 && failCount > 0) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Partially Added',
+                        text: `${successCount} item(s) added, ${failCount} failed.`,
+                        confirmButtonColor: '#e91e63'
+                    });
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Failed',
+                        text: 'Could not add items to cart. Please try again.',
+                        confirmButtonColor: '#e91e63'
+                    });
+                }
             });
 
             // Success / Error alerts
             @if (session('success'))
                 Swal.fire({
                     icon: 'success',
-                    title: 'Request Sent!',
-                    text: 'Your request has been submitted successfully.',
-                    confirmButtonColor: '#f48fb1'
+                    title: 'Success!',
+                    text: '{{ session('success') }}',
+                    confirmButtonColor: '#e91e63'
                 });
             @elseif (session('error'))
                 Swal.fire({
                     icon: 'error',
                     title: 'Oops...',
                     text: '{{ session('error') }}',
-                    confirmButtonColor: '#f48fb1'
-                });
-            @endif
-        });
-
-        // DEBUGGING: Log form data before submit
-        form.addEventListener('submit', function(e) {
-            e.preventDefault();
-
-            if (sendBtn.disabled) {
-                Swal.fire({
-                    icon: 'warning',
-                    title: 'No Items Selected',
-                    text: 'Please select at least one item or add a custom item.',
                     confirmButtonColor: '#e91e63'
                 });
-                return;
-            }
-
-            // Debug: Show what's being submitted
-            const formData = new FormData(this);
-            console.log('=== FORM SUBMISSION DEBUG ===');
-            console.log('Selected supplies:', formData.getAll('selected_supplies[]'));
-
-            // Log custom items
-            const customItems = {};
-            for (let [key, value] of formData.entries()) {
-                if (key.startsWith('custom_items')) {
-                    console.log(`${key}: ${value}`);
-                    customItems[key] = value;
-                }
-            }
-            console.log('Custom items object:', customItems);
-            console.log('=== END DEBUG ===');
-
-            Swal.fire({
-                title: 'Sending Request...',
-                text: 'Please wait while we submit your request.',
-                allowOutsideClick: false,
-                didOpen: () => Swal.showLoading()
-            });
-
-            this.submit();
+            @endif
         });
     </script>
 
@@ -384,7 +485,6 @@
 
         .btn-pink {
             background-color: #e91e63 !important;
-            /* bright pink */
             color: #fff !important;
             border: none;
             border-radius: 2rem;
@@ -403,14 +503,12 @@
 
         .btn-pink:disabled {
             background-color: #f8bbd0 !important;
-            /* lighter pink when disabled */
             color: #fff;
             opacity: 0.8;
             cursor: not-allowed;
             box-shadow: none;
             transform: none;
         }
-
 
         .btn-outline-pink {
             border: 2px solid #e91e63;
@@ -431,6 +529,7 @@
         .supply-card {
             transition: all 0.3s ease-in-out;
             background-color: #fff;
+            border: 2px solid transparent;
         }
 
         .supply-card:hover {
@@ -438,18 +537,66 @@
             box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
         }
 
-        .supply-image img {
-            border-radius: 12px;
-            transition: transform 0.3s ease;
+        /* ✨ SELECTED STATE HIGHLIGHT */
+        .supply-card.selected {
+            border: 3px solid #e91e63 !important;
+            background: linear-gradient(135deg, #fff5f9 0%, #ffffff 100%);
+            box-shadow: 0 8px 25px rgba(233, 30, 99, 0.25) !important;
+            transform: translateY(-8px) scale(1.02);
         }
 
-        .supply-card:hover .supply-image img {
-            transform: scale(1.05);
+        .supply-card.selected .supply-image img {
+            transform: scale(1.08);
+            box-shadow: 0 4px 15px rgba(233, 30, 99, 0.3);
+        }
+
+        /* Selected Badge */
+        .selected-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: linear-gradient(135deg, #e91e63, #d81b60);
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            display: none;
+            z-index: 10;
+            box-shadow: 0 3px 10px rgba(233, 30, 99, 0.4);
+            animation: slideInRight 0.3s ease;
+        }
+
+        .supply-card.selected .selected-badge {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .supply-image img {
+            border-radius: 12px;
+            transition: all 0.3s ease;
         }
 
         .quantity-input:disabled {
             background-color: #ffeef5;
             cursor: not-allowed;
+        }
+
+        .supply-card.selected .quantity-input:not(:disabled) {
+            border: 2px solid #e91e63;
+            background-color: white;
         }
 
         .custom-item-row {
@@ -471,5 +618,46 @@
         .btn-close:hover {
             opacity: 1;
         }
+
+        /* 🚀 Floating Add to Cart Button */
+        .floating-send-btn {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 999;
+            min-width: 200px;
+            box-shadow: 0 6px 20px rgba(233, 30, 99, 0.5);
+            animation: floatIn 0.5s ease;
+        }
+
+        @keyframes floatIn {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+
+        .floating-send-btn:disabled {
+            opacity: 0.5;
+        }
+
+        /* Pulse animation when enabled */
+        .floating-send-btn:not(:disabled) {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                box-shadow: 0 6px 20px rgba(233, 30, 99, 0.5);
+            }
+            50% {
+                box-shadow: 0 8px 30px rgba(233, 30, 99, 0.7);
+            }
+        }
     </style>
-    @endsec
+@endsection

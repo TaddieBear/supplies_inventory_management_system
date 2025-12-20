@@ -10,6 +10,7 @@ class Supply extends Model
     use HasFactory;
 
     protected $fillable = [
+        'sku',
         'category_id',
         'item_name',
         'description',

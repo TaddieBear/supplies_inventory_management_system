@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'School Supplies Inventory')</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
@@ -50,6 +51,14 @@
         .sidebar .nav {
             flex-grow: 1;
         }
+
+         .secondary-nav a {
+        position: relative;
+    }
+    
+    .secondary-nav .badge {
+        z-index: 1;
+    }
 
         .sidebar .nav-link {
             display: flex;
@@ -195,6 +204,8 @@
                         <i class="fa fa-clipboard-list"></i> <span>Requests</span>
                     </a>
                 </li>
+
+        
                 {{-- <li class="nav-item">
                     <a href="{{ route('requests.logs') }}"
                         class="nav-link {{ request()->routeIs('requests.logs') ? 'active' : '' }}">
@@ -230,11 +241,12 @@
                     <div class="dropdown">
                         <a href="#" class="d-flex align-items-center text-decoration-none dropdown-toggle"
                             data-bs-toggle="dropdown">
-                            <i class="fa fa-user-circle fa-lg me-2"></i> Admin
+                            <i class="fa fa-user-circle fa-lg me-2"></i>
+                            {{ (Auth::user()->fname ?? '') . ' ' . (Auth::user()->lname ?? '') ?: Auth::user()->name }}
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end">
-                            <li><a class="dropdown-item" href="#">Profile</a></li>
-                            <li><a class="dropdown-item" href="#">Settings</a></li>
+                            {{-- <li><a class="dropdown-item" href="#">Profile</a></li>
+                            <li><a class="dropdown-item" href="#">Settings</a></li> --}}
                             <li>
                                 <hr class="dropdown-divider">
                             </li>
@@ -278,6 +290,10 @@
             sidebar.classList.toggle('collapsed');
         });
     </script>
+    
+    
+    @stack('scripts')  <!-- ADD THIS LINE -->
+
 </body>
 
 </html>

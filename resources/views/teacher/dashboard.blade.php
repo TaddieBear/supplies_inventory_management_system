@@ -118,7 +118,7 @@
                 <div class="card h-100 shadow-sm hover-shadow-lg transition">
                     <!-- Supply Image -->
                     @if($supply->supply_img)
-                        <img src="{{ asset('storage/' . $supply->supply_img) }}" 
+                        <img src="{{ asset($supply->supply_img) }}" 
                              class="card-img-top" 
                              alt="{{ $supply->item_name }}"
                              style="height: 200px; object-fit: cover;">
@@ -230,17 +230,210 @@
         @endforelse
     </div>
 
-    <!-- Pagination -->
-    @if(isset($supplies) && $supplies->hasPages())
-        <div class="row mt-4">
-            <div class="col-12">
-                <div class="d-flex justify-content-center">
-                    {{ $supplies->links() }}
-                </div>
+  @if(isset($supplies) && $supplies->hasPages())
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-center gap-3 align-items-center">
+                <!-- Previous Button -->
+                @if(!$supplies->onFirstPage())
+                    <a href="{{ $supplies->previousPageUrl() }}" class="btn btn-primary px-4">
+                        ← Previous
+                    </a>
+                @endif
+                
+                <!-- Page Counter -->
+                <span class="badge bg-secondary px-3 py-2">
+                    {{ $supplies->currentPage() }} / {{ $supplies->lastPage() }}
+                </span>
+                
+                <!-- Next Button -->
+                @if($supplies->hasMorePages())
+                    <a href="{{ $supplies->nextPageUrl() }}" class="btn btn-primary px-4">
+                        Next →
+                    </a>
+                @endif
             </div>
         </div>
-    @endif
+    </div>
+@endif
+
+<!-- Toast Container -->
+<div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 9999;">
+    <div id="successToast" class="toast align-items-center text-bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body">
+                <i class="fa fa-check-circle me-2"></i>
+                <span id="successMessage"></span>
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+    </div>
+    
+    <div id="errorToast" class="toast align-items-center text-bg-danger border-0" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body">
+                <i class="fa fa-exclamation-circle me-2"></i>
+                <span id="errorMessage"></span>
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+    </div>
 </div>
+
+<!-- Change Password Modal (First Login) -->
+@if($showPasswordModal ?? false)
+<div class="modal fade" id="changePasswordModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title">
+                    <i class="fa fa-exclamation-triangle"></i> Change Your Password
+                </h5>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-info">
+                    <i class="fa fa-info-circle"></i> For security reasons, please change your password on first login.
+                </div>
+                
+                <form id="changePasswordForm" action="{{ route('teacher.change-password') }}" method="POST">
+                    @csrf
+                    
+                    <div class="mb-3">
+                        <label for="current_password" class="form-label text-dark">Current Password</label>
+                        <input type="password" class="form-control" id="current_password" name="current_password" required>
+                        <div class="invalid-feedback"></div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="new_password" class="form-label text-dark">New Password</label>
+                        <input type="password" class="form-control" id="new_password" name="new_password" required minlength="8">
+                        <small class="text-muted">Minimum 8 characters</small>
+                        <div class="invalid-feedback"></div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="new_password_confirmation" class="form-label text-dark">Confirm New Password</label>
+                        <input type="password" class="form-control" id="new_password_confirmation" name="new_password_confirmation" required>
+                        <div class="invalid-feedback"></div>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fa fa-key"></i> Change Password
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                            Remind Me Later
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Toast helper functions
+function showSuccessToast(message) {
+    const toastEl = document.getElementById('successToast');
+    document.getElementById('successMessage').textContent = message;
+    const toast = new bootstrap.Toast(toastEl, { delay: 3000 });
+    toast.show();
+}
+
+function showErrorToast(message) {
+    const toastEl = document.getElementById('errorToast');
+    document.getElementById('errorMessage').textContent = message;
+    const toast = new bootstrap.Toast(toastEl, { delay: 5000 });
+    toast.show();
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Show the modal on page load
+    const passwordModal = new bootstrap.Modal(document.getElementById('changePasswordModal'));
+    passwordModal.show();
+    
+    // Handle form submission
+    document.getElementById('changePasswordForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const form = this;
+        const submitBtn = form.querySelector('button[type="submit"]');
+        const originalText = submitBtn.innerHTML;
+        
+        // Clear previous errors
+        form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+        form.querySelectorAll('.invalid-feedback').forEach(el => el.textContent = '');
+        
+        // Validate passwords match
+        const newPassword = document.getElementById('new_password').value;
+        const confirmPassword = document.getElementById('new_password_confirmation').value;
+        
+        if (newPassword !== confirmPassword) {
+            document.getElementById('new_password_confirmation').classList.add('is-invalid');
+            document.getElementById('new_password_confirmation').nextElementSibling.textContent = 'Passwords do not match';
+            showErrorToast('Passwords do not match');
+            return;
+        }
+        
+        // Show loading state
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Changing...';
+        
+        // Submit form
+        fetch(form.action, {
+            method: 'POST',
+            body: new FormData(form),
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Show success toast
+                showSuccessToast('Password changed successfully!');
+                passwordModal.hide();
+                
+                // Reload page after 1.5 seconds
+                setTimeout(() => {
+                    location.reload();
+                }, 1500);
+            } else {
+                // Show errors
+                if (data.errors) {
+                    let firstError = true;
+                    Object.keys(data.errors).forEach(key => {
+                        const input = document.getElementById(key);
+                        if (input) {
+                            input.classList.add('is-invalid');
+                            input.nextElementSibling.textContent = data.errors[key][0];
+                            
+                            // Show first error in toast
+                            if (firstError) {
+                                showErrorToast(data.errors[key][0]);
+                                firstError = false;
+                            }
+                        }
+                    });
+                } else if (data.message) {
+                    showErrorToast(data.message);
+                }
+                
+                // Re-enable button
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalText;
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showErrorToast('An error occurred. Please try again.');
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalText;
+        });
+    });
+});
+</script>
+@endif
 
 <style>
 .hover-shadow-lg {
@@ -254,6 +447,15 @@
 
 .transition {
     transition: all 0.3s ease;
+}
+
+/* Toast styling */
+.toast-container {
+    z-index: 9999 !important;
+}
+
+.toast {
+    min-width: 300px;
 }
 </style>
 @endsection
