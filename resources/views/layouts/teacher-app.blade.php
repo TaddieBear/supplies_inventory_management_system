@@ -13,7 +13,11 @@
 
     <style>
         body {
+<<<<<<< HEAD
             margin-bottom: 40px;
+=======
+            margin-bottom: 80px;
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
             background: url("{{ asset('img/epamnhsBG.jpg') }}") no-repeat center center fixed;
             background-size: cover;
             position: relative;
@@ -243,8 +247,13 @@
             opacity: 0.5;
         }
 
+<<<<<<< HEAD
         /* Secondary Navigation - Now at top below main nav */
         .secondary-nav {
+=======
+        /* Floating Bottom Navbar */
+        .bottom-nav {
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
             position: fixed;
             top: 65px;
             left: 5%;
@@ -286,7 +295,11 @@
         }
 
         .content-wrapper {
+<<<<<<< HEAD
             padding-top: 140px;
+=======
+            padding-top: 80px;
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
             color: #fff;
         }
     </style>
@@ -315,38 +328,10 @@
         </div>
     </div>
 
+<<<<<<< HEAD
     <!-- Secondary Navigation (moved from bottom) -->
     <div class="secondary-nav">
-        <a href="{{ route('teacher.dashboard') }}"
-            class="{{ request()->routeIs('teacher.dashboard') ? 'active' : '' }}">
-            <i class="fa fa-home"></i>
-            <span>Home</span>
-        </a>
-
-        <a href="{{ route('teacher.supplies') }}" class="{{ request()->routeIs('teacher.supplies') ? 'active' : '' }}">
-            <i class="fa fa-box"></i>
-            <span>Supplies</span>
-        </a>
-
-        <a href="{{ route('teacher.my-requests') }}"
-            class="{{ request()->routeIs('teacher.my-requests') ? 'active' : '' }}">
-            <i class="fa fa-file-alt"></i>
-            <span>My Requests</span>
-        </a>
-
-        <a href="{{ route('teacher.cart') }}"
-   class="{{ request()->routeIs('teacher.cart') ? 'active' : '' }}">
-    <i class="fa-solid fa-cart-shopping"></i>
-    <span>My Cart</span>
-</a>
-
-
-        <a href="{{ route('teacher.profile') }}" class="{{ request()->routeIs('teacher.profile') ? 'active' : '' }}">
-            <i class="fa fa-user"></i>
-            <span>Profile</span>
-        </a>
-    </div>
-
+=======
     <!-- Notification Dropdown -->
     <div class="notification-dropdown" id="notificationDropdown">
         <div class="notification-header">
@@ -367,6 +352,65 @@
         @yield('content')
     </div>
 
+    <!-- Floating Bottom Navigation -->
+    <div class="bottom-nav">
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
+        <a href="{{ route('teacher.dashboard') }}"
+            class="{{ request()->routeIs('teacher.dashboard') ? 'active' : '' }}">
+            <i class="fa fa-home"></i>
+            <span>Home</span>
+        </a>
+
+        <a href="{{ route('teacher.supplies') }}" class="{{ request()->routeIs('teacher.supplies') ? 'active' : '' }}">
+            <i class="fa fa-box"></i>
+            <span>Supplies</span>
+        </a>
+
+        <a href="{{ route('teacher.my-requests') }}"
+            class="{{ request()->routeIs('teacher.my-requests') ? 'active' : '' }}">
+            <i class="fa fa-file-alt"></i>
+            <span>My Requests</span>
+        </a>
+
+<<<<<<< HEAD
+        <a href="{{ route('teacher.cart') }}"
+   class="{{ request()->routeIs('teacher.cart') ? 'active' : '' }}">
+    <i class="fa-solid fa-cart-shopping"></i>
+    <span>My Cart</span>
+</a>
+
+
+=======
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
+        <a href="{{ route('teacher.profile') }}" class="{{ request()->routeIs('teacher.profile') ? 'active' : '' }}">
+            <i class="fa fa-user"></i>
+            <span>Profile</span>
+        </a>
+    </div>
+
+<<<<<<< HEAD
+    <!-- Notification Dropdown -->
+    <div class="notification-dropdown" id="notificationDropdown">
+        <div class="notification-header">
+            <h6><i class="fa fa-bell me-2"></i>Notifications</h6>
+            <a href="#" class="mark-all-read" id="markAllRead">Mark all as read</a>
+        </div>
+        <div id="notificationList">
+            <!-- Notifications will be loaded here -->
+            <div class="notification-empty">
+                <i class="fa fa-bell-slash"></i>
+                <p>No notifications yet</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="container content-wrapper">
+        @yield('content')
+    </div>
+
+=======
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
@@ -399,6 +443,7 @@
             });
 
             // Load notifications via AJAX
+<<<<<<< HEAD
             // function loadNotifications() {
             //     fetch('')
             //         .then(response => response.json())
@@ -410,6 +455,19 @@
             //             console.error('Error loading notifications:', error);
             //         });
             // }
+=======
+            function loadNotifications() {
+                fetch('{{ route("teacher.notifications.fetch") }}')
+                    .then(response => response.json())
+                    .then(data => {
+                        displayNotifications(data.notifications);
+                        updateBadge(data.unread_count);
+                    })
+                    .catch(error => {
+                        console.error('Error loading notifications:', error);
+                    });
+            }
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
 
             // Display notifications
             function displayNotifications(notifications) {
@@ -486,7 +544,11 @@
 
             // Mark all notifications as read
             function markAllNotificationsAsRead() {
+<<<<<<< HEAD
                 fetch('', {
+=======
+                fetch('{{ route("teacher.notifications.mark-all-read") }}', {
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -541,6 +603,7 @@
                 return date.toLocaleDateString();
             }
 
+<<<<<<< HEAD
             // // Auto-refresh notifications every 30 seconds
             // setInterval(function() {
             //     fetch('')
@@ -549,6 +612,16 @@
             //             updateBadge(data.unread_count);
             //         });
             // }, 30000);
+=======
+            // Auto-refresh notifications every 30 seconds
+            setInterval(function() {
+                fetch('{{ route("teacher.notifications.fetch") }}')
+                    .then(response => response.json())
+                    .then(data => {
+                        updateBadge(data.unread_count);
+                    });
+            }, 30000);
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
 
             // Initial load
             loadNotifications();

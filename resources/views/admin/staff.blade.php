@@ -288,6 +288,7 @@
 
                         {{-- Email --}}
                         <div class="mb-3">
+<<<<<<< HEAD
                             <label for="email" class="form-label fw-bold">
                                 <i class="fas fa-envelope me-1"></i>Email <span class="text-danger">*</span>
                             </label>
@@ -298,6 +299,13 @@
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
                             <small class="text-muted">Must be unique and valid format</small>
+=======
+                            <label for="email" class="form-label">Email</label>
+                            <input type="email" name="email" id="email" class="form-control" required>
+                            <small class="text-muted" id="emailHelpText" style="display: none;">
+                                <i class="fas fa-info-circle me-1"></i>Login credentials will be sent to this email.
+                            </small>
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
                         </div>
 
                         {{-- Role --}}
@@ -311,6 +319,7 @@
                                 <option value="admin">Admin</option>
                             </select>
                         </div>
+<<<<<<< HEAD
 
                         {{-- Status (Only shown when editing) --}}
                         <div class="mb-3" id="statusField" style="display: none;">
@@ -318,12 +327,27 @@
                                 <i class="fas fa-toggle-on me-1"></i>Status
                             </label>
                             <select class="form-select" id="status" name="status">
+=======
+                        
+                        {{-- Password Info Alert (Only shown when adding) --}}
+                        <div class="alert alert-info" id="passwordInfoAlert" style="display: none;">
+                            <i class="fas fa-key me-2"></i>
+                            <small>A default password (<strong>epamnhs2025</strong>) will be generated and sent to the user's email.</small>
+                        </div>
+
+                        {{-- Status Field (Only shown when editing) --}}
+                        <div class="mb-3" id="statusWrapper" style="display: none;">
+                            <label for="status" class="form-label">Status</label>
+                            <select name="status" id="status" class="form-select">
+                                <option value="pending">Pending</option>
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
                                 <option value="approved">Approved</option>
                                 <option value="pending">Pending</option>
                                 <option value="banned">Banned</option>
                             </select>
                         </div>
 
+<<<<<<< HEAD
                         {{-- Password (Only shown when editing) --}}
                         <div class="mb-3" id="passwordField" style="display: none;">
                             <label for="password" class="form-label fw-bold">
@@ -345,6 +369,19 @@
                             <i class="fas fa-info-circle me-2"></i>
                             <small>Default password <strong>"epamnhs2025"</strong> will be automatically assigned and sent via email.</small>
                         </div>
+=======
+                        {{-- Password Fields (Only shown when editing) --}}
+                        <div class="mb-3" id="passwordWrapper" style="display: none;">
+                            <label for="password" class="form-label">New Password (Optional)</label>
+                            <input type="password" name="password" id="password" class="form-control">
+                            <small class="text-muted">Leave blank to keep current password</small>
+                        </div>
+                        <div class="mb-3" id="passwordConfirmationWrapper" style="display: none;">
+                            <label for="password_confirmation" class="form-label">Confirm New Password</label>
+                            <input type="password" name="password_confirmation" id="password_confirmation"
+                                class="form-control">
+                        </div>
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
                     </div>
 
                     <div class="modal-footer">
@@ -439,10 +476,63 @@
         const passwordConfirmField = document.getElementById('passwordConfirmField');
         const passwordInfo = document.getElementById('passwordInfo');
 
+<<<<<<< HEAD
         // Reset form when modal is closed
         if (userModal) {
             userModal.addEventListener('hidden.bs.modal', function () {
                 resetForm();
+=======
+                if (mode === 'add') {
+                    $('#userModalLabel').html('<i class="fas fa-user-plus me-2"></i>Add New User');
+                    $('#modalSubmitBtn').text('Add User');
+                    $('#userForm').attr('action', '{{ route('admin.staff.store') }}');
+                    $('#userForm').attr('method', 'POST');
+                    
+                    // Show password info alert and email help text
+                    $('#passwordInfoAlert').show();
+                    $('#emailHelpText').show();
+                    
+                    // Hide status and password fields for Add mode
+                    $('#statusWrapper').hide();
+                    $('#passwordWrapper, #passwordConfirmationWrapper').hide();
+
+                    // Remove required attribute from password fields
+                    $('#password, #password_confirmation').removeAttr('required');
+                    
+                    // Reset form
+                    $('#userForm')[0].reset();
+                } else if (mode === 'edit' && user) {
+                    $('#userModalLabel').html('<i class="fas fa-edit me-2"></i>Edit User');
+                    $('#modalSubmitBtn').text('Update User');
+                    $('#userForm').attr('action', '/admin/staff/' + user.id);
+                    $('#userForm').attr('method', 'POST');
+                    $('#userForm').append('<input type="hidden" name="_method" value="PATCH">');
+
+                    // Fill form fields
+                    $('#fname').val(user.fname);
+                    $('#lname').val(user.lname);
+                    $('#username').val(user.username);
+                    $('#email').val(user.email);
+                    $('#role').val(user.user_type);
+                    $('#status').val(user.status);
+
+                    // Hide password info alert and email help text
+                    $('#passwordInfoAlert').hide();
+                    $('#emailHelpText').hide();
+                    
+                    // Show status and password fields for Edit mode
+                    $('#statusWrapper').show();
+                    $('#passwordWrapper, #passwordConfirmationWrapper').show();
+
+                    // Remove required attribute from password fields (optional in edit mode)
+                    $('#password, #password_confirmation').removeAttr('required');
+                }
+            }
+
+            // Add User Button Click
+            $('#addUserBtn').on('click', function() {
+                openUserModal('add');
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
             });
         }
 
@@ -483,6 +573,7 @@
             });
         });
 
+<<<<<<< HEAD
         // Reset form function
         function resetForm() {
             userForm.reset();
@@ -497,6 +588,12 @@
             
             // Clear validation error classes
             document.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+=======
+    <style>
+        .table-row-hover:hover {
+            background-color: #f9fafc !important;
+            transition: background-color 0.3s ease;
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
         }
 
         // Auto-open modal if there are validation errors
@@ -549,6 +646,20 @@
                 }
             });
         }
+<<<<<<< HEAD
     });
 </script>
 @endpush
+=======
+
+        td,
+        th {
+            vertical-align: middle !important;
+        }
+
+        .btn {
+            font-size: 0.85rem;
+        }
+    </style>
+@endsection
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075

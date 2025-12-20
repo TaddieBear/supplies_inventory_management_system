@@ -120,6 +120,345 @@
                         </div>
                     </div>
                 </div>
+<<<<<<< HEAD
+=======
+            </div> --}}
+
+                {{-- Enhanced Search and Filter Section (Add this before the requestsContainer) --}}
+                <div class="card shadow-sm border-0 rounded-4 mb-4">
+                    <div class="card-body py-3">
+                        <div class="row align-items-center">
+                            <div class="col-md-4">
+                                <div class="input-group">
+                                    <span class="input-group-text bg-white border-end-0">
+                                        <i class="fas fa-search text-muted"></i>
+                                    </span>
+                                    <input type="text" id="searchTeacher" class="form-control border-start-0"
+                                        placeholder="Search by teacher name or email...">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <select class="form-select" id="statusFilter">
+                                    <option value="all">All Statuses</option>
+                                    <option value="pending">Pending</option>
+                                    <option value="approved">Approved</option>
+                                    <option value="denied">Denied</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <select class="form-select" id="dateFilter">
+                                    <option value="all">All Time</option>
+                                    <option value="today">Today</option>
+                                    <option value="week">This Week</option>
+                                    <option value="month">This Month</option>
+                                    <option value="custom">Custom Range</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row mt-3" id="customFilterRange" style="display: none;">
+                            <div class="col-md-5">
+                                <input type="date" class="form-control" id="filterFromDate" placeholder="From Date">
+                            </div>
+                            <div class="col-md-5">
+                                <input type="date" class="form-control" id="filterToDate" placeholder="To Date">
+                            </div>
+                            <div class="col-md-2">
+                                <button class="btn btn-primary w-100" id="applyDateFilter">
+                                    <i class="fas fa-filter"></i> Apply
+                                </button>
+                            </div>
+                        </div>
+                        <div class="row mt-2">
+                            <div class="col-12 text-end">
+                                <button class="btn btn-outline-secondary btn-sm me-2" id="clearFilters">
+                                    <i class="fas fa-times me-1"></i>Clear Filters
+                                </button>
+                                <button class="btn btn-outline-secondary btn-sm me-2" id="expandAllBtn">
+                                    <i class="fas fa-expand-alt me-1"></i>Expand All
+                                </button>
+                                <button class="btn btn-outline-secondary btn-sm" id="collapseAllBtn">
+                                    <i class="fas fa-compress-alt me-1"></i>Collapse All
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="requestsContainer">
+                    @php
+                        // Group requests by teacher
+                        $groupedRequests = $requests->groupBy('teacher_id');
+                    @endphp
+
+                    @foreach ($groupedRequests as $teacherId => $teacherRequests)
+                        @php
+                            $teacher = $teacherRequests->first()->teacher;
+                            $pendingCount = $teacherRequests->where('status', 'pending')->count();
+                            $approvedCount = $teacherRequests->where('status', 'approved')->count();
+                            $deniedCount = $teacherRequests->where('status', 'denied')->count();
+                            $hasPriority = $teacherRequests->where('is_priority', true)->count() > 0;
+                        @endphp
+
+                        <div class="card shadow-lg border-0 rounded-4 mb-4 teacher-card {{ $hasPriority ? 'border-warning border-3' : '' }}"
+                            data-teacher-name="{{ strtolower($teacher->fname . ' ' . $teacher->lname) }}"
+                            data-teacher-email="{{ strtolower($teacher->email ?? '') }}"
+                            data-teacher-id="{{ $teacherId }}">
+                            {{-- Teacher Header (Collapsible) --}}
+                            <div class="card-header bg-gradient {{ $hasPriority ? 'bg-warning text-dark' : 'bg-primary text-white' }} py-3 cursor-pointer"
+                                data-bs-toggle="collapse" data-bs-target="#collapse{{ $teacherId }}"
+                                aria-expanded="true">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div class="d-flex align-items-center">
+                                        <i class="fas fa-chevron-down me-2 collapse-icon"></i>
+                                        <div class="avatar rounded-circle me-3 d-flex align-items-center justify-content-center"
+                                            style="width: 50px; height: 50px; background-color: rgba(255,255,255,0.2);">
+                                            <i class="fas fa-user fs-4"></i>
+                                        </div>
+                                        <div>
+                                            <h5 class="mb-1 fw-bold">
+                                                {{ $teacher->fname }} {{ $teacher->lname }}
+                                                @if ($hasPriority)
+                                                    <i class="fas fa-star ms-2" title="Has Priority Request"></i>
+                                                @endif
+                                            </h5>
+                                            <small class="opacity-75">{{ $teacher->email ?? 'No email' }}</small>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex gap-2 align-items-center">
+                                        <span class="badge bg-light text-dark px-3 py-2">
+                                            <i class="fas fa-clipboard-list me-1"></i>{{ $teacherRequests->count() }}
+                                            Total
+                                        </span>
+                                        @if ($pendingCount > 0)
+                                            <span class="badge bg-warning text-dark px-3 py-2">
+                                                <i class="fas fa-hourglass-half me-1"></i>{{ $pendingCount }} Pending
+                                            </span>
+                                        @endif
+                                        @if ($approvedCount > 0)
+                                            <span class="badge bg-success px-3 py-2">
+                                                <i class="fas fa-check-circle me-1"></i>{{ $approvedCount }} Approved
+                                            </span>
+                                        @endif
+                                        @if ($deniedCount > 0)
+                                            <span class="badge bg-danger px-3 py-2">
+                                                <i class="fas fa-times-circle me-1"></i>{{ $deniedCount }} Denied
+                                            </span>
+                                        @endif
+                                        <button class="btn btn-sm btn-light ms-2"
+                                            onclick="event.stopPropagation(); openPrintModal('{{ $teacherId }}', '{{ $teacher->fname }} {{ $teacher->lname }}')">
+                                            <i class="fas fa-print"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {{-- Requests List (Collapsible) --}}
+                            <div id="collapse{{ $teacherId }}" class="collapse show">
+                                <div class="card-body p-0">
+                                    <div class="table-responsive">
+                                        <table class="table table-hover align-middle mb-0">
+                                            <thead class="bg-light">
+                                                <tr>
+                                                    <th class="text-center" style="width: 80px;">#</th>
+                                                    <th>Requested Items</th>
+                                                    <th class="text-center" style="width: 150px;">Status</th>
+                                                    <th class="text-center" style="width: 200px;">Date Requested</th>
+                                                    <th class="text-center" style="width: 250px;">Action</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach ($teacherRequests->sortByDesc('requested_at') as $index => $req)
+                                                    <tr class="{{ $req->is_priority ? 'table-priority' : '' }}"
+                                                        data-request-id="{{ $req->id }}"
+                                                        data-request-date="{{ \Carbon\Carbon::parse($req->requested_at)->format('Y-m-d') }}"
+                                                        data-teacher-id="{{ $teacherId }}">
+                                                        <td class="text-center fw-semibold">
+                                                            {{ $index + 1 }}
+                                                            @if ($req->is_priority)
+                                                                <i class="fas fa-star text-warning ms-1"
+                                                                    title="Priority Request"></i>
+                                                            @endif
+                                                        </td>
+
+                                                        {{-- Items Column (for All Requests Tab) --}}
+                                                        <td>
+                                                            <ul class="list-unstyled mb-0">
+                                                                @foreach ($req->items as $item)
+                                                                    <li class="mb-2">
+                                                                        <div
+                                                                            class="d-flex justify-content-between align-items-start">
+                                                                            <div>
+                                                                                @if ($item->supply)
+                                                                                    {{-- Regular Supply Item --}}
+                                                                                    <span
+                                                                                        class="fw-semibold text-dark item-name">{{ $item->supply->item_name }}</span>
+                                                                                    <span
+                                                                                        class="badge bg-secondary ms-2 item-quantity">×
+                                                                                        {{ $item->quantity }}</span>
+                                                                                    @if ($req->status == 'approved' && isset($item->approved_quantity))
+                                                                                        <span
+                                                                                            class="badge bg-success ms-1 approved-quantity">Approved:
+                                                                                            {{ $item->approved_quantity }}</span>
+                                                                                    @endif
+                                                                                    <div class="small text-muted mt-1">
+                                                                                        <i
+                                                                                            class="fas fa-box me-1"></i>Current
+                                                                                        Stock:
+                                                                                        <span
+                                                                                            class="{{ $item->supply->quantity >= $item->quantity ? 'text-success' : 'text-danger' }} item-stock">
+                                                                                            {{ $item->supply->quantity }}
+                                                                                        </span>
+                                                                                    </div>
+                                                                                @elseif ($item->custom_item_name)
+                                                                                    {{-- Custom Item with Name --}}
+                                                                                    <span
+                                                                                        class="fw-semibold text-dark item-name">{{ $item->custom_item_name }}</span>
+                                                                                    <span class="badge bg-info ms-2">Custom
+                                                                                        Item</span>
+                                                                                    <span
+                                                                                        class="badge bg-secondary ms-2 item-quantity">×
+                                                                                        {{ $item->quantity }}</span>
+                                                                                    @if ($req->status == 'approved' && isset($item->approved_quantity))
+                                                                                        <span
+                                                                                            class="badge bg-success ms-1 approved-quantity">Approved:
+                                                                                            {{ $item->approved_quantity }}</span>
+                                                                                    @endif
+                                                                                    @if ($item->custom_item_description)
+                                                                                        <div class="small text-muted mt-1">
+                                                                                            <i
+                                                                                                class="fas fa-info-circle me-1"></i>{{ $item->custom_item_description }}
+                                                                                        </div>
+                                                                                    @endif
+                                                                                @else
+                                                                                    {{-- Fallback for corrupted/incomplete data --}}
+                                                                                    <span
+                                                                                        class="fw-semibold text-danger item-name">
+                                                                                        <i
+                                                                                            class="fas fa-exclamation-triangle me-1"></i>Invalid
+                                                                                        Item (ID: {{ $item->id }})
+                                                                                    </span>
+                                                                                    <span
+                                                                                        class="badge bg-secondary ms-2 item-quantity">×
+                                                                                        {{ $item->quantity }}</span>
+                                                                                    <div class="small text-danger mt-1">
+                                                                                        <i class="fas fa-bug me-1"></i>This
+                                                                                        item has missing data. Please
+                                                                                        contact administrator.
+                                                                                    </div>
+                                                                                @endif
+                                                                            </div>
+                                                                        </div>
+                                                                    </li>
+                                                                @endforeach
+                                                            </ul>
+                                                        </td>
+
+                                                        {{-- Status --}}
+                                                        <td class="text-center">
+                                                            @if ($req->status == 'pending')
+                                                                <span
+                                                                    class="badge bg-warning text-dark px-3 py-2 rounded-pill shadow-sm request-status">
+                                                                    <i class="fas fa-hourglass-half me-1"></i> Pending
+                                                                </span>
+                                                            @elseif ($req->status == 'approved')
+                                                                <span
+                                                                    class="badge bg-success px-3 py-2 rounded-pill shadow-sm request-status">
+                                                                    <i class="fas fa-check-circle me-1"></i> Approved
+                                                                </span>
+                                                            @else
+                                                                <span
+                                                                    class="badge bg-danger px-3 py-2 rounded-pill shadow-sm request-status">
+                                                                    <i class="fas fa-times-circle me-1"></i> Denied
+                                                                </span>
+                                                            @endif
+                                                            @if ($req->remarks)
+                                                                <button class="btn btn-sm btn-link p-0 ms-1"
+                                                                    data-bs-toggle="tooltip" title="{{ $req->remarks }}">
+                                                                    <i class="fas fa-comment-alt text-muted"></i>
+                                                                </button>
+                                                            @endif
+                                                        </td>
+
+                                                        {{-- Date --}}
+                                                        <td class="text-center">
+                                                            <div class="fw-semibold text-dark request-date">
+                                                                {{ \Carbon\Carbon::parse($req->requested_at)->format('M d, Y') }}
+                                                            </div>
+                                                            <div class="small text-muted request-time">
+                                                                {{ \Carbon\Carbon::parse($req->requested_at)->format('h:i A') }}
+                                                            </div>
+                                                            @if ($req->is_priority && $req->priority_date)
+                                                                <div class="small text-warning mt-1">
+                                                                    <i class="fas fa-star"></i> Priority:
+                                                                    {{ \Carbon\Carbon::parse($req->priority_date)->format('M d') }}
+                                                                </div>
+                                                            @endif
+                                                        </td>
+
+                                                        {{-- Action Buttons --}}
+                                                        <td class="text-center">
+                                                            @if ($req->status == 'pending')
+                                                                <div class="btn-group" role="group">
+                                                                    <button class="btn btn-sm btn-success px-3"
+                                                                        data-bs-toggle="modal"
+                                                                        data-bs-target="#approveModal{{ $req->id }}"
+                                                                        title="Approve">
+                                                                        <i class="fas fa-check me-1"></i> Approve
+                                                                    </button>
+                                                                    <button class="btn btn-sm btn-danger px-3"
+                                                                        data-bs-toggle="modal"
+                                                                        data-bs-target="#denyModal{{ $req->id }}"
+                                                                        title="Deny">
+                                                                        <i class="fas fa-times me-1"></i> Deny
+                                                                    </button>
+                                                                </div>
+                                                                <div class="mt-2">
+                                                                    @if (!$req->is_priority)
+                                                                        <form
+                                                                            action="{{ route('admin.requests.addToPriority', $req->id) }}"
+                                                                            method="POST" class="d-inline">
+                                                                            @csrf
+                                                                            <button class="btn btn-sm btn-warning px-3"
+                                                                                title="Add to Priority">
+                                                                                <i class="fas fa-star me-1"></i> Priority
+                                                                            </button>
+                                                                        </form>
+                                                                    @else
+                                                                        <form
+                                                                            action="{{ route('admin.requests.removeFromPriority', $req->id) }}"
+                                                                            method="POST" class="d-inline">
+                                                                            @csrf
+                                                                            <button
+                                                                                class="btn btn-sm btn-outline-warning px-3"
+                                                                                title="Remove from Priority">
+                                                                                <i class="fas fa-star-half-alt me-1"></i>
+                                                                                Remove
+                                                                            </button>
+                                                                        </form>
+                                                                    @endif
+                                                                </div>
+                                                            @else
+                                                                <span class="text-muted small">
+                                                                    <i class="fas fa-check-double me-1"></i>Processed
+                                                                </span>
+                                                            @endif
+                                                        </td>
+                                                    </tr>
+                                                @endforeach
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- Include modals for all requests from this teacher --}}
+                        @foreach ($teacherRequests as $req)
+                            @include('admin.partials.request-modals', ['req' => $req])
+                        @endforeach
+                    @endforeach
+                </div>
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
             </div>
 
             <div id="requestsContainer">
@@ -217,6 +556,7 @@
                                                     title="Priority Request"></i>
                                                 @endif
                                             </td>
+<<<<<<< HEAD
 
                                             {{-- Items Column --}}
                                             <td>
@@ -266,11 +606,64 @@
                                                             </div>
                                                         </div>
                                                     </li>
+=======
+                                            {{-- PRIORITY QUEUE TAB - Items Column --}}
+                                            <td>
+                                                <ul class="list-unstyled mb-0">
+                                                    @foreach ($req->items as $item)
+                                                        <li class="mb-1">
+                                                            @if ($item->supply)
+                                                                {{-- Regular Supply Item --}}
+                                                                <span
+                                                                    class="fw-semibold">{{ $item->supply->item_name }}</span>
+                                                                <small class="text-muted">× {{ $item->quantity }}</small>
+                                                                <small
+                                                                    class="{{ $item->supply->quantity >= $item->quantity ? 'text-success' : 'text-danger' }} d-block">
+                                                                    <i class="fas fa-box me-1"></i>Stock:
+                                                                    {{ $item->supply->quantity }}
+                                                                    @if ($item->supply->quantity >= $item->quantity)
+                                                                        <i class="fas fa-check-circle ms-1"></i>
+                                                                    @else
+                                                                        <i class="fas fa-exclamation-triangle ms-1"></i>
+                                                                    @endif
+                                                                </small>
+                                                            @elseif ($item->custom_item_name)
+                                                                {{-- Custom Item --}}
+                                                                <span
+                                                                    class="fw-semibold">{{ $item->custom_item_name }}</span>
+                                                                <span class="badge bg-info badge-sm ms-1">Custom</span>
+                                                                <small class="text-muted">× {{ $item->quantity }}</small>
+                                                                @if ($item->custom_item_description)
+                                                                    <small
+                                                                        class="text-muted d-block">{{ Str::limit($item->custom_item_description, 30) }}</small>
+                                                                @endif
+                                                            @else
+                                                                {{-- Fallback --}}
+                                                                <span class="fw-semibold text-danger">
+                                                                    <i class="fas fa-exclamation-triangle me-1"></i>Invalid
+                                                                    Item
+                                                                </span>
+                                                                <small class="text-muted">× {{ $item->quantity }}</small>
+                                                            @endif
+                                                        </li>
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
                                                     @endforeach
                                                 </ul>
                                             </td>
 
+<<<<<<< HEAD
                                             {{-- Status --}}
+=======
+                                            <td>
+                                                <small
+                                                    class="text-muted">{{ Str::limit($req->priority_reason ?? 'N/A', 50) }}</small>
+                                            </td>
+                                            <td class="text-center text-muted">
+                                                {{ \Carbon\Carbon::parse($req->priority_date)->format('M d, Y') }}
+                                                <div class="small">
+                                                    {{ \Carbon\Carbon::parse($req->priority_date)->diffForHumans() }}</div>
+                                            </td>
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
                                             <td class="text-center">
                                                 @if ($req->status == 'pending')
                                                 <span class="badge bg-warning text-dark px-3 py-2 rounded-pill shadow-sm request-status">
@@ -1170,9 +1563,102 @@
                 const teacherEmail = $(this).data('teacher-email');
                 let teacherVisible = false;
 
+<<<<<<< HEAD
                 if (searchTerm && !teacherName.includes(searchTerm) && !teacherEmail.includes(searchTerm)) {
                     $(this).hide();
                     return;
+=======
+        [data-bs-toggle="collapse"]:not(.collapsed) .collapse-icon {
+            transform: rotate(0deg);
+        }
+    </style>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script>
+        function getItemName(item) {
+            // Try to get supply item name first
+            const supplyName = $(item).find('.item-name').first().text().trim();
+
+            // If it's an invalid item, skip it or use a placeholder
+            if (supplyName.includes('Invalid Item')) {
+                return 'Item Data Missing';
+            }
+
+            return supplyName;
+        }
+        $(document).ready(function() {
+            // Initialize tooltips
+            var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            var tooltipList = tooltipTriggerList.map(function(tooltipTriggerEl) {
+                return new bootstrap.Tooltip(tooltipTriggerEl);
+            });
+
+            // Set default dates
+            const today = new Date().toISOString().split('T')[0];
+            $('#dailyDate').val(today);
+            $('#fromDate').val(today);
+            $('#toDate').val(today);
+            $('#filterFromDate').val(today);
+            $('#filterToDate').val(today);
+
+            // Time period change handler for PDF modal
+            $('#timePeriod').on('change', function() {
+                const period = $(this).val();
+
+                // Hide all date selectors
+                $('#customDateRange, #dailyDatePicker, #weeklyDateRange, #monthlyPicker, #annualPicker')
+                    .hide();
+
+                // Show appropriate selector
+                switch (period) {
+                    case 'custom':
+                        $('#customDateRange').show();
+                        break;
+                    case 'daily':
+                        $('#dailyDatePicker').show();
+                        break;
+                    case 'weekly':
+                        $('#weeklyDateRange').show();
+                        break;
+                    case 'monthly':
+                        $('#monthlyPicker').show();
+                        break;
+                    case 'annually':
+                        $('#annualPicker').show();
+                        break;
+                }
+            });
+
+            // Search functionality
+            function applyFilters() {
+                const searchTerm = $('#searchTeacher').val().toLowerCase();
+                const statusFilter = $('#statusFilter').val();
+                const dateFilter = $('#dateFilter').val();
+                let filterFromDate, filterToDate;
+
+                // Get date range based on filter
+                const today = new Date();
+                switch (dateFilter) {
+                    case 'today':
+                        filterFromDate = new Date(today.setHours(0, 0, 0, 0));
+                        filterToDate = new Date(today.setHours(23, 59, 59, 999));
+                        break;
+                    case 'week':
+                        filterFromDate = new Date(today.setDate(today.getDate() - today.getDay()));
+                        filterToDate = new Date();
+                        break;
+                    case 'month':
+                        filterFromDate = new Date(today.getFullYear(), today.getMonth(), 1);
+                        filterToDate = new Date();
+                        break;
+                    case 'custom':
+                        filterFromDate = $('#filterFromDate').val() ? new Date($('#filterFromDate').val()) : null;
+                        filterToDate = $('#filterToDate').val() ? new Date($('#filterToDate').val()) : null;
+                        break;
+                    default:
+                        filterFromDate = null;
+                        filterToDate = null;
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
                 }
 
                 $(this).find('tbody tr').each(function() {
@@ -1811,12 +2297,30 @@
         doc.text(`Teacher: ${teacherName}`, 14, yPosition);
         yPosition += 8;
 
+<<<<<<< HEAD
         const tableData = [];
         let rowNumber = 1;
+=======
+                if (requestDate >= startDate && requestDate <= endDate) {
+                    const items = [];
+                    $(this).find('.item-name').each(function(index) {
+                        const itemName = getItemName(this); // Use the helper function
+
+                        // Skip invalid items in PDF
+                        if (itemName === 'Item Data Missing') {
+                            return;
+                        }
+
+                        const quantity = $(this).closest('li').find('.item-quantity').text().trim();
+                        const approved = $(this).closest('li').find('.approved-quantity').text().trim();
+                        const stockElement = $(this).closest('li').find('.item-stock');
+                        const stock = stockElement.length > 0 ? stockElement.text().trim() : 'N/A';
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
 
         teacherCard.find('tbody tr').each(function() {
             const requestDate = new Date($(this).data('request-date'));
 
+<<<<<<< HEAD
             if (requestDate >= startDate && requestDate <= endDate) {
                 const status = $(this).find('.request-status').text().trim();
                 const date = $(this).find('.request-date').text().trim();
@@ -1853,6 +2357,29 @@
                         dateTime
                     ]);
                 });
+=======
+                    // Only add row if there are valid items
+                    if (items.length > 0) {
+                        const status = $(this).find('.request-status').text().trim();
+                        const date = $(this).find('.request-date').text().trim();
+                        const time = $(this).find('.request-time').text().trim();
+
+                        tableData.push([
+                            rowNumber++,
+                            items.join('\n'),
+                            status,
+                            `${date}\n${time}`
+                        ]);
+                    }
+                }
+            });
+
+            if (tableData.length === 0) {
+                doc.setFontSize(10);
+                doc.setFont(undefined, 'normal');
+                doc.text('No valid requests found for the selected period.', 14, yPosition);
+                return;
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
             }
         });
 

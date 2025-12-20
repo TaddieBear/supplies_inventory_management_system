@@ -11,18 +11,35 @@ use Illuminate\Support\Facades\Mail;
 use App\Mail\RequestApproved;
 use App\Mail\RequestDenied;
 use Illuminate\Support\Facades\Log;
+<<<<<<< HEAD
 use Illuminate\Support\Str;
+=======
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
 
 class RequestController extends Controller
 {
     public function index()
     {
+<<<<<<< HEAD
         // All requests
+=======
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
         $requests = SupplyRequest::with(['teacher', 'items.supply'])
             ->orderBy('requested_at', 'desc')
             ->get();
+<<<<<<< HEAD
         
         // Priority requests
+=======
+
+        $requests->each(function ($request) {
+            $request->items = $request->items->filter(function ($item) {
+                return ($item->supply_id && $item->supply) || 
+                       (!empty($item->custom_item_name));
+            });
+        });
+
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
         $priorityRequests = SupplyRequest::with(['teacher', 'items.supply'])
             ->where('is_priority', true)
             ->where('status', 'pending')
@@ -43,6 +60,7 @@ class RequestController extends Controller
             ->orderBy('released_at', 'desc')
             ->get();
 
+<<<<<<< HEAD
         // Filter items for all collections
         foreach ([$requests, $approvedRequests, $releasedRequests, $priorityRequests] as $collection) {
             $collection->each(function ($request) {
@@ -54,6 +72,16 @@ class RequestController extends Controller
         }
 
         return view('admin.requests', compact('requests', 'priorityRequests', 'approvedRequests', 'releasedRequests'));
+=======
+        $priorityRequests->each(function ($request) {
+            $request->items = $request->items->filter(function ($item) {
+                return ($item->supply_id && $item->supply) || 
+                       (!empty($item->custom_item_name));
+            });
+        });
+
+        return view('admin.requests', compact('requests', 'priorityRequests'));
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
     }
 
     public function approve(Request $request, $id)
@@ -117,6 +145,7 @@ class RequestController extends Controller
             'approved_at' => Carbon::now('Asia/Manila'),
             'remarks' => $remarks,
             'is_priority' => false,
+<<<<<<< HEAD
             'is_released' => false,
         ]);
 
@@ -140,6 +169,15 @@ class RequestController extends Controller
             Mail::to($supplyRequest->teacher->email)
                 ->send(new RequestApproved($supplyRequest, $hasPartialApproval));
 
+=======
+        ]);
+
+        // ✅ Send email notification to teacher
+        try {
+            Mail::to($supplyRequest->teacher->email)
+                ->send(new RequestApproved($supplyRequest, $hasPartialApproval));
+            
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
             Log::info('Approval email sent', [
                 'request_id' => $supplyRequest->id,
                 'teacher_email' => $supplyRequest->teacher->email
@@ -158,6 +196,7 @@ class RequestController extends Controller
         return back()->with('success', $message);
     }
 
+<<<<<<< HEAD
     /**
      * Get QR Code for a specific request
      */
@@ -295,6 +334,8 @@ class RequestController extends Controller
         }
     }
 
+=======
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
     public function deny(Request $request, $id)
     {
         $supplyRequest = SupplyRequest::with('teacher')->findOrFail($id);
@@ -320,11 +361,29 @@ class RequestController extends Controller
             'priority_reason' => $addToPriority ? $validated['deny_remarks'] : null,
         ]);
 
+<<<<<<< HEAD
         try {
             Mail::to($supplyRequest->teacher->email)
                 ->send(new RequestDenied($supplyRequest, $addToPriority));
         } catch (\Exception $mailException) {
             Log::error('Failed to send denial/priority email: ' . $mailException->getMessage());
+=======
+        // ✅ Send email notification to teacher
+        try {
+            Mail::to($supplyRequest->teacher->email)
+                ->send(new RequestDenied($supplyRequest, $addToPriority));
+            
+            Log::info('Denial/Priority email sent', [
+                'request_id' => $supplyRequest->id,
+                'added_to_priority' => $addToPriority,
+                'teacher_email' => $supplyRequest->teacher->email
+            ]);
+        } catch (\Exception $mailException) {
+            Log::error('Failed to send denial/priority email:', [
+                'error' => $mailException->getMessage(),
+                'request_id' => $supplyRequest->id
+            ]);
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
         }
 
         $message = $addToPriority 
@@ -414,6 +473,7 @@ class RequestController extends Controller
                     'remarks' => 'Auto-approved from priority queue.',
                 ]);
 
+<<<<<<< HEAD
                 // ✅ Generate QR Code for priority requests
                 try {
                     $request->generateQRCode();
@@ -426,6 +486,21 @@ class RequestController extends Controller
                         ->send(new RequestApproved($request, false));
                 } catch (\Exception $mailException) {
                     Log::error('Failed to send priority approval email.');
+=======
+                // ✅ Send email notification
+                try {
+                    Mail::to($request->teacher->email)
+                        ->send(new RequestApproved($request, false));
+                    
+                    Log::info('Priority auto-approval email sent', [
+                        'request_id' => $request->id
+                    ]);
+                } catch (\Exception $mailException) {
+                    Log::error('Failed to send priority approval email:', [
+                        'error' => $mailException->getMessage(),
+                        'request_id' => $request->id
+                    ]);
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
                 }
 
                 $processedCount++;

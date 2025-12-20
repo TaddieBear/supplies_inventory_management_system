@@ -30,10 +30,17 @@ class StaffController extends Controller
     public function store(Request $request)
     {
         $request->validate([
+<<<<<<< HEAD
             'fname' => 'required|string|max:255',
             'lname' => 'required|string|max:255',
             'username' => 'required|string|max:255|unique:users',
             'email' => 'required|email|max:255|unique:users',
+=======
+            'fname'     => 'required|string|max:255',
+            'lname'     => 'required|string|max:255',
+            'username'  => 'required|string|max:255|unique:users',
+            'email'     => 'required|email|max:255|unique:users',
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
             'user_type' => 'required|in:admin,teacher',
         ]);
 
@@ -41,11 +48,19 @@ class StaffController extends Controller
         $defaultPassword = 'epamnhs2025';
 
         $user = User::create([
+<<<<<<< HEAD
             'fname' => $request->fname,
             'lname' => $request->lname,
             'username' => $request->username,
             'email' => $request->email,
             'password' => Hash::make($defaultPassword),
+=======
+            'fname'     => $request->fname,
+            'lname'     => $request->lname,
+            'username'  => $request->username,
+            'email'     => $request->email,
+            'password'  => Hash::make($defaultPassword),
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
             'user_type' => $request->user_type,
             'status' => 'approved', // auto-approved
         ]);

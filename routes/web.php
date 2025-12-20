@@ -8,9 +8,11 @@ use App\Http\Controllers\StaffController;
 use App\Http\Controllers\SuppliesCategoryController;
 use App\Http\Controllers\RequestController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\TeacherController;
 use App\Http\Controllers\Teacher\TeacherRequestController;
 use App\Http\Controllers\Teacher\DashboardController as TeacherDashboardController;
 use App\Http\Controllers\Teacher\CartController;
+
 
 
 /*
@@ -115,6 +117,7 @@ Route::middleware([
         Route::get('/my-requests', [TeacherRequestController::class, 'index'])->name('my-requests');
         Route::post('/my-requests/{id}/cancel', [TeacherRequestController::class, 'cancel'])->name('my-requests.cancel');
 
+<<<<<<< HEAD
         // QR Code Scanner Page
         Route::get('/scan-qr', function () {
             return view('teacher.scan-qr');
@@ -123,8 +126,17 @@ Route::middleware([
         // QR Code Release Confirmation - UPDATED TO POST
         Route::post('/requests/confirm-release', [RequestController::class, 'confirmRelease'])->name('requests.confirmRelease');
 
+=======
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
         // Profile routes
         Route::get('/profile', [App\Http\Controllers\Teacher\ProfileController::class, 'index'])->name('profile');
         Route::put('/profile', [App\Http\Controllers\Teacher\ProfileController::class, 'update'])->name('profile.update');
         Route::put('/profile/password', [App\Http\Controllers\Teacher\ProfileController::class, 'updatePassword'])->name('profile.password');
+<<<<<<< HEAD
+=======
+
+        Route::get('/notifications/fetch', [TeacherController::class, 'fetchNotifications'])->name('notifications.fetch');
+        Route::post('/notifications/{id}/read', [TeacherController::class, 'markNotificationAsRead']);
+        Route::post('/notifications/mark-all-read', [TeacherController::class, 'markAllNotificationsAsRead'])->name('notifications.mark-all-read');
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
     });

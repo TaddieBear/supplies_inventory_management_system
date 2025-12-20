@@ -137,6 +137,7 @@ class SuppliesCategoryController extends Controller
             'supply_img' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048'
         ]);
 
+<<<<<<< HEAD
         // ✅ Check for duplicate item_name + description
         $exists = Supply::where('item_name', $request->item_name)
             ->where('description', $request->description)
@@ -164,6 +165,12 @@ class SuppliesCategoryController extends Controller
             $validated['supply_img'] = 'supplies/' . $fileName;
         }
 
+=======
+        if ($request->hasFile('supply_img')) {
+            $validated['supply_img'] = $request->file('supply_img')->store('supplies', 'public');
+        }
+
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
         $supply = Supply::create($validated);
 
         // ✅ Check stock level after creation
@@ -188,6 +195,7 @@ class SuppliesCategoryController extends Controller
             'supply_img' => 'nullable|image|mimes:jpg,jpeg,png,gif|max:2048',
         ]);
 
+<<<<<<< HEAD
         // ✅ Check for duplicate item_name + description (excluding self)
         $exists = Supply::where('item_name', $request->item_name)
             ->where('description', $request->description)
@@ -203,13 +211,20 @@ class SuppliesCategoryController extends Controller
                 ]);
         }
 
+=======
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
         $oldQuantity = $supply->quantity;
         $data = $request->all();
 
         if ($request->hasFile('supply_img')) {
+<<<<<<< HEAD
             // Delete old image from public folder if exists
             if ($supply->supply_img && file_exists(public_path($supply->supply_img))) {
                 unlink(public_path($supply->supply_img));
+=======
+            if ($supply->supply_img && Storage::disk('public')->exists($supply->supply_img)) {
+                Storage::disk('public')->delete($supply->supply_img);
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
             }
 
             // Save new image directly to public/supplies folder
@@ -234,9 +249,14 @@ class SuppliesCategoryController extends Controller
      */
     public function destroySupply(Supply $supply)
     {
+<<<<<<< HEAD
         // Delete image from public folder if exists
         if ($supply->supply_img && file_exists(public_path($supply->supply_img))) {
             unlink(public_path($supply->supply_img));
+=======
+        if ($supply->supply_img && Storage::disk('public')->exists($supply->supply_img)) {
+            Storage::disk('public')->delete($supply->supply_img);
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
         }
 
         $supply->delete();
@@ -255,7 +275,11 @@ class SuppliesCategoryController extends Controller
         if ($supply->quantity <= 10) {
             try {
                 Mail::to('lalahmikay@gmail.com')->send(new LowStockAlert($supply));
+<<<<<<< HEAD
 
+=======
+                
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
                 Log::info('Low stock alert sent', [
                     'supply_id' => $supply->id,
                     'item_name' => $supply->item_name,
@@ -288,6 +312,7 @@ class SuppliesCategoryController extends Controller
 
         return $path;
     }
+<<<<<<< HEAD
 
     /**
      * Generate unique SKU for supply
@@ -315,4 +340,6 @@ class SuppliesCategoryController extends Controller
         // Format: SUP-YYYYMMDD-0001, SUP-YYYYMMDD-0002, etc.
         return $prefix . str_pad($newNumber, 4, '0', STR_PAD_LEFT);
     }
+=======
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
 }

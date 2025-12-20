@@ -19,7 +19,11 @@ return new class extends Migration {
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+<<<<<<< HEAD
             $table->timestamp('password_changed_at')->nullable();
+=======
+             $table->timestamp('password_changed_at')->nullable();
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
             $table->enum('user_type', ['admin', 'teacher'])->default('teacher');
             $table->enum('status', ['approved', 'pending', 'banned'])->default('pending');
             $table->rememberToken();
@@ -96,7 +100,11 @@ return new class extends Migration {
             $table->id();
             $table->foreignId('request_id')->constrained('requests')->cascadeOnDelete();
             $table->foreignId('supply_id')->nullable()->constrained('supplies')->nullOnDelete();
+<<<<<<< HEAD
             $table->string('custom_item_name')->nullable();
+=======
+             $table->string('custom_item_name')->nullable();
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
             $table->text('custom_item_description')->nullable();
             $table->unsignedInteger('quantity');
             $table->integer('approved_quantity')->nullable(); // <-- added approved_quantity column
@@ -112,7 +120,11 @@ return new class extends Migration {
             $table->timestamps();
         });
 
+<<<<<<< HEAD
         Schema::create('notifications', function (Blueprint $table) {
+=======
+         Schema::create('notifications', function (Blueprint $table) {
+>>>>>>> 9ba116e5101eb58df21262c1e027181368853075
             $table->id();
             $table->foreignId('user_id')->constrained()->onDelete('cascade');
             $table->string('title');
